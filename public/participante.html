@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="pt-BR" data-pagina="civil">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06080a">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="gbs-versao" content="1.24.1">
+  <!-- tema (escuro ou claro) escolhido no mapa; roda antes da pintura para a tela não piscar -->
+  <script src="js/tema-participante.js"></script>
+  <title>Rastreamento GBS — Participante</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="img/icone-gbs.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/tema-claro-participante.css">
+  <link rel="stylesheet" href="css/identidade.css">
+</head>
+<body>
+  <div class="pagina-civil">
+    <header class="civil-topo">
+      <div class="marca">
+        <img class="marca-logo" src="img/icone-gbs.png" alt="GBS" width="40" height="40">
+        <div>
+          <h1>Bombeiros · Busca</h1>
+        </div>
+      </div>
+      <button class="versao-selo" type="button" data-versao></button>
+    </header>
+
+    <main class="civil-conteudo">
+      <!-- Carregando -->
+      <section id="tela-carregando">
+        <div class="cartao secao"><p>Carregando operação…</p></div>
+      </section>
+
+      <!-- Erro ao abrir -->
+      <section id="tela-erro" hidden>
+        <div class="cartao secao">
+          <h2>Não foi possível abrir a operação</h2>
+          <p id="erro-texto"></p>
+          <button class="btn btn-escuro btn-gigante" type="button" id="btn-recarregar">TENTAR NOVAMENTE</button>
+          <button class="btn btn-outra-busca" type="button" data-outra-busca>🔑 Entrar em outra busca com o código</button>
+        </div>
+      </section>
+
+      <!-- Entrar com o código da operação (quem já tem o aplicativo e abriu sem link) -->
+      <section id="tela-codigo" hidden>
+        <form id="form-codigo" class="cartao secao" novalidate>
+          <h2>Entrar na busca com o código</h2>
+          <p class="muted">Peça aos bombeiros o código da operação (6 letras e números). Eles vão ver o seu pedido e liberar a sua entrada.</p>
+          <div class="grupo">
+            <label class="rotulo" for="cod-codigo">Código da operação</label>
+            <input id="cod-codigo" class="campo campo-codigo mono" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" aria-describedby="cod-ajuda">
+          </div>
+          <div class="grupo">
+            <label class="rotulo" for="cod-nome">Seu nome ou indicativo</label>
+            <input id="cod-nome" class="campo" type="text" maxlength="40" autocomplete="name" autocapitalize="words" placeholder="Ex.: João Silva">
+          </div>
+          <div class="grupo-duplo">
+            <div class="grupo">
+              <label class="rotulo" for="cod-cpf">CPF <span class="opcional">(opcional)</span></label>
+              <input id="cod-cpf" class="campo mono" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00">
+            </div>
+            <div class="grupo">
+              <label class="rotulo" for="cod-tel">Celular com DDD</label>
+              <input id="cod-tel" class="campo mono" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="15" placeholder="(00) 00000-0000">
+            </div>
+          </div>
+          <button class="btn btn-primario btn-gigante" type="submit" id="btn-pedir">PEDIR PARA ENTRAR</button>
+          <p class="erro-form" id="cod-erro" role="alert" hidden></p>
+          <p class="ajuda" id="cod-ajuda">Tem o link ou o QR Code da busca? Abra-o direto: não precisa de código.</p>
+        </form>
+      </section>
+
+      <!-- Pedido enviado: espera a resposta dos bombeiros -->
+      <section id="tela-espera" hidden>
+        <div class="cartao secao espera-acesso" role="status" aria-live="polite">
+          <div class="espera-icone" aria-hidden="true">⏳</div>
+          <h2>Aguardando os bombeiros</h2>
+          <p>Seu pedido para entrar em <strong id="esp-operacao"></strong> foi enviado. Assim que o responsável aceitar, esta tela segue sozinha.</p>
+          <p class="muted" id="esp-estado">Conferindo a resposta…</p>
+          <button class="btn" type="button" id="btn-cancelar-pedido">Cancelar o pedido</button>
+        </div>
+      </section>
+
+      <!-- Tela inicial -->
+      <section id="tela-inicio" hidden>
+        <div class="cartao op-destaque">
+          <div class="rot">Operação</div>
+          <div class="val" id="ini-operacao"></div>
+          <div class="op-grupo" id="ini-grupo-caixa" hidden>
+            <div class="rot">Grupo</div>
+            <div class="val val-grupo" id="ini-grupo"></div>
+          </div>
+        </div>
+
+        <!-- Localização bloqueada / desligada: explica e permite verificar de novo sem refazer o cadastro -->
+        <section class="cartao secao permissao-caixa" id="ini-permissao" hidden aria-live="polite">
+          <h2 id="perm-titulo"></h2>
+          <p id="perm-texto"></p>
+          <ol class="perm-passos" id="perm-passos"></ol>
+          <button class="btn btn-escuro btn-gigante" type="button" id="perm-verificar">VERIFICAR DE NOVO</button>
+          <button class="btn" type="button" id="perm-recarregar" hidden>Recarregar a página</button>
+        </section>
+
+        <form id="form-inicio" class="cartao secao" novalidate>
+          <div class="grupo">
+            <label class="rotulo" for="ini-nome">Seu nome ou indicativo</label>
+            <input id="ini-nome" class="campo" type="text" maxlength="40" autocomplete="name" autocapitalize="words" required placeholder="Ex.: João Silva">
+          </div>
+
+          <div class="grupo-duplo">
+            <div class="grupo">
+              <label class="rotulo" for="ini-cpf">CPF <span class="opcional">(opcional)</span></label>
+              <input id="ini-cpf" class="campo mono" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00">
+            </div>
+            <div class="grupo">
+              <label class="rotulo" for="ini-tel">Celular com DDD <span class="opcional" data-opcional hidden>(opcional)</span></label>
+              <input id="ini-tel" class="campo mono" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="15" placeholder="(00) 00000-0000">
+            </div>
+          </div>
+
+          <div class="grupo" id="ini-tipo-escolha" hidden>
+            <span class="rotulo" id="rot-tipo">Você participa como</span>
+            <div class="opcoes-tipo" role="radiogroup" aria-labelledby="rot-tipo">
+              <label class="opcao-tipo"><input type="radio" name="tipo" value="militar" checked><span class="t-militar">■ MILITAR</span></label>
+              <label class="opcao-tipo"><input type="radio" name="tipo" value="civil"><span class="t-civil">● CIVIL</span></label>
+            </div>
+          </div>
+          <div class="consentimento">
+            <strong>Os bombeiros vão ver onde você está durante a busca.</strong>
+            Toque em <b>Permitir</b> quando o celular pedir. Seus dados ficam só com os bombeiros desta operação.
+          </div>
+
+          <button class="btn btn-primario btn-gigante" type="submit" id="btn-iniciar">COMEÇAR</button>
+          <p class="erro-form" id="ini-erro" role="alert" hidden></p>
+          <button class="btn btn-outra-busca" type="button" data-outra-busca>🔑 É outra busca? Entrar com o código</button>
+        </form>
+
+        <!-- Aplicativo Android (aparece só no Android, fora do aplicativo) -->
+        <section class="cartao secao app-oferta" id="ini-app" hidden>
+          <button class="btn btn-escuro" type="button" id="btn-app-inicio">📱 Baixar aplicativo Android</button>
+          <button class="btn" type="button" id="btn-app-abrir">Já tenho o aplicativo: abrir nele</button>
+        </section>
+      </section>
+
+      <!-- Rastreamento: o mapa é a tela. As outras funções ficam nos botões de baixo e no menu. -->
+      <section id="tela-rastreio" hidden>
+        <!-- Mapa em tela cheia: você, a equipe, setores, pontos e o destino -->
+        <div class="mapa-civil-caixa">
+          <div id="mapa-civil" role="region" aria-label="Mapa com a sua posição e a dos bombeiros"></div>
+          <button class="btn btn-pequeno btn-onde-estou" type="button" id="btn-onde-estou" aria-label="Mostrar onde estou no mapa">📍 Onde estou</button>
+          <button class="btn btn-pequeno btn-ampliar-mapa" type="button" id="btn-ampliar-mapa" aria-label="Ampliar o mapa" aria-expanded="false" aria-controls="mapa-civil" title="Ampliar o mapa">⛶</button>
+          <button class="btn btn-pequeno btn-fechar-mapa" type="button" id="btn-fechar-mapa" hidden>✕ Fechar mapa</button>
+          <button class="btn btn-pequeno btn-camadas" type="button" id="btn-camadas" aria-haspopup="true" aria-expanded="false" aria-controls="camadas-civil" title="Camadas do mapa" aria-label="Camadas do mapa">🗺</button>
+          <div class="camadas-civil" id="camadas-civil" hidden role="group" aria-label="Camadas do mapa"></div>
+          <!-- Bússola: para onde o aparelho está apontado (sensor do celular; ver js/participante.js) -->
+          <div class="bussola-civil" id="bussola-civil" hidden role="button" tabindex="0" aria-live="off" aria-pressed="false" aria-label="Bússola: toque para girar o mapa conforme o celular">
+            <div class="bussola-disco">
+              <div class="bussola-rosa" id="bussola-rosa" aria-hidden="true"><span class="bussola-n">N</span></div>
+              <i class="bussola-ponteiro" aria-hidden="true"></i>
+            </div>
+            <div class="bussola-info">
+              <strong id="bussola-direcao">—</strong>
+              <button class="btn btn-pequeno" type="button" id="bussola-ativar" hidden aria-label="Ativar a bússola">Ativar</button>
+            </div>
+          </div>
+          <div class="legenda-civil" aria-hidden="true">
+            <span><i class="lg-eu"></i> Você</span>
+            <span><i class="simbolo simbolo-militar"><span>M</span></i> Bombeiro</span>
+            <span><i class="simbolo simbolo-responsavel"><span>R</span></i> Responsável</span>
+            <span class="lg-grupo" hidden id="lg-grupo"><i class="lg-grupo-cor"></i> Seu grupo</span>
+            <span class="lg-destino" hidden id="lg-destino"><i>🧭</i> Destino</span>
+            <span class="lg-rota" hidden id="lg-rota"><i class="lg-linha-rota"></i> Rota</span>
+            <span class="lg-proibida" hidden id="lg-proibida"><i class="lg-proibida-cor"></i> Proibido</span>
+            <span class="lg-trilhas-equipe" hidden id="lg-trilhas-equipe"><i class="lg-trilha-eq"></i> Trilhas da equipe</span>
+          </div>
+        </div>
+
+        <!-- Faixa de cima, sobre o mapa: o estado e os avisos -->
+        <div class="rastreio-topo">
+        <div class="status-civil" id="status-civil" data-estado="aguardando" role="status" aria-live="polite">
+          <span class="status-icone" aria-hidden="true"></span>
+          <div class="status-textos">
+            <strong id="status-titulo">Ligando a localização…</strong>
+            <span id="status-sub"></span>
+          </div>
+          <button class="btn btn-pequeno status-acao" type="button" id="status-acao" hidden>Como resolver</button>
+        </div>
+          <div class="saida-pendente" id="saida-pendente" role="status" hidden>
+            <strong>Pedido para sair enviado às <span id="saida-hora"></span>.</strong>
+            Aguarde os bombeiros liberarem. Até lá, deixe esta tela aberta.
+          </div>
+          <!-- Pontos pendentes, gravação no aparelho, última sincronização confirmada e falhas (js/fila-estado.js) -->
+          <div class="fila-estado" id="fila-estado" hidden></div>
+          <div class="aviso-fundo" id="aviso-fundo" hidden></div>
+          <p class="aviso-destino" id="aviso-destino" role="status" hidden></p>
+          <p class="alerta-risco" id="alerta-risco" role="alert" hidden></p>
+          <p class="mapa-offline-estado" id="mapa-offline" role="status" hidden></p>
+          <button class="btn btn-pequeno mapa-offline-cancelar" type="button" id="mapa-offline-cancelar" hidden>Cancelar o download do mapa</button>
+        </div>
+
+        <!-- Navegação até o destino enviado pelos bombeiros (cartão sobre o mapa; toque no título para abrir ou fechar os detalhes) -->
+        <section class="navegacao" id="navegacao" hidden aria-labelledby="nav-nome">
+          <div class="nav-topo"><span class="nav-rotulo">🧭 Ir até</span><strong id="nav-nome"></strong></div>
+          <p class="nav-missao" id="nav-missao" hidden></p>
+          <div class="nav-corpo">
+            <div class="nav-bussola" id="nav-bussola" aria-hidden="true">
+              <span class="nav-norte" id="nav-norte">N</span>
+              <span class="nav-seta" id="nav-seta"></span>
+            </div>
+            <div class="nav-info">
+              <div class="nav-dist" id="nav-dist" role="status" aria-live="polite">—</div>
+              <div class="nav-dir" id="nav-dir"></div>
+              <div class="nav-coord mono" id="nav-coord"></div>
+            </div>
+          </div>
+          <!-- Rota por ruas, caminhos e trilhas (calculada pelo servidor) -->
+          <div class="nav-modos" role="group" aria-label="Como você vai até o destino">
+            <button class="btn btn-pequeno" type="button" data-modo="a_pe" aria-pressed="true">🚶 A pé</button>
+            <button class="btn btn-pequeno" type="button" data-modo="trilha" aria-pressed="false">🥾 Trilha</button>
+            <button class="btn btn-pequeno" type="button" data-modo="carro" aria-pressed="false">🚗 Carro</button>
+          </div>
+          <div class="nav-rota-info" id="nav-rota-info" aria-live="polite">
+            <p class="nav-rota-resumo" id="nav-rota-resumo">Calculando a rota…</p>
+            <p class="nav-proxima" id="nav-proxima" hidden></p>
+            <ul class="nav-avisos-rota" id="nav-avisos-rota"></ul>
+            <details class="nav-passos-caixa" id="nav-passos-caixa" hidden>
+              <summary>Ver todas as instruções</summary>
+              <ol class="nav-passos" id="nav-passos"></ol>
+            </details>
+          </div>
+          <p class="nav-aviso" id="nav-aviso"></p>
+          <div class="nav-botoes">
+            <button class="btn btn-ok btn-gigante" type="button" id="nav-finalizar" hidden>BUSCA NO SETOR CONCLUÍDA</button>
+            <a class="btn" id="nav-rota" target="_blank" rel="noopener noreferrer">Rota no app de mapas ↗</a>
+            <button class="btn btn-saida-nav" type="button" id="nav-encerrar">Encerrar navegação</button>
+          </div>
+        </section>
+
+        <!-- Controles do canto superior direito: sair da busca, baixar o aplicativo e avisar mensagens -->
+        <div class="controles-topo" id="controles-topo">
+          <button class="btn btn-pequeno btn-notif" type="button" id="btn-notif" hidden>🔔 Avisar mensagens</button>
+          <button class="btn btn-pequeno btn-app" type="button" id="btn-app" hidden>📱 Baixar aplicativo</button>
+          <button class="btn btn-pequeno btn-arquivos" type="button" id="btn-arquivos" title="Exportar a sua trilha ou importar um arquivo (para quando a conexão falhar)">💾 Arquivos</button>
+          <button class="btn btn-pequeno btn-saida" type="button" id="btn-saida">Quero sair da busca</button>
+        </div>
+
+        <!-- Barra de baixo. Civil: SOS e Registrar. Militar: só o Menu (ali estão as funções dele). -->
+        <div class="acoes-civil" role="toolbar" aria-label="Ações">
+          <button class="acao acao-sos" type="button" id="btn-sos" aria-haspopup="dialog" aria-label="SOS: preciso de ajuda">
+            <span class="acao-icone" aria-hidden="true">🆘</span>
+            <span class="acao-texto">SOS</span>
+          </button>
+          <button class="acao acao-registrar" type="button" id="btn-registrar" aria-haspopup="dialog" aria-controls="painel-conversa">
+            <span class="acao-icone" aria-hidden="true">＋</span>
+            <span class="acao-texto">REGISTRAR</span>
+            <span class="contador acao-contador" id="falar-contador" hidden>0</span>
+          </button>
+          <button class="acao acao-menu" type="button" id="btn-menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="folha-menu" hidden>
+            <span class="acao-icone" aria-hidden="true">☰</span>
+            <span class="acao-texto">MENU</span>
+          </button>
+        </div>
+
+        <!-- Menu: o que não precisa ficar na frente do mapa -->
+        <div class="folha-menu" id="folha-menu" hidden>
+          <div class="folha-fundo" id="folha-fundo"></div>
+          <div class="folha-corpo" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
+            <header class="folha-cabeca">
+              <h2 id="folha-titulo">Menu</h2>
+              <button class="btn btn-pequeno" type="button" id="folha-fechar" aria-label="Fechar o menu">✕ Fechar</button>
+            </header>
+            <p class="quem-sou" id="st-nome"></p>
+            <!-- Só militares: SOS e registrar (no civil ficam na barra de baixo) -->
+            <section class="menu-grupo" id="menu-acoes" hidden aria-labelledby="menu-tit-acoes">
+              <h3 class="menu-grupo-titulo" id="menu-tit-acoes">Ações</h3>
+              <div class="menu-lista">
+                <button class="menu-item menu-item-sos" type="button" id="menu-sos">
+                  <span class="menu-item-ico" aria-hidden="true">🆘</span>
+                  <span class="menu-item-txt"><strong>SOS</strong><small>Pedir ajuda aos bombeiros</small></span>
+                </button>
+                <button class="menu-item" type="button" id="menu-registrar">
+                  <span class="menu-item-ico" aria-hidden="true">＋</span>
+                  <span class="menu-item-txt"><strong>Registrar</strong><small>Mensagem, achado ou foto</small></span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Só militares, conforme as funções liberadas pelo responsável (migração 072) -->
+            <section class="menu-grupo" id="ferramentas-militar" hidden aria-labelledby="tit-ferr-militar">
+              <h3 class="menu-grupo-titulo" id="tit-ferr-militar">Ferramentas</h3>
+              <div class="menu-lista">
+                <button class="menu-item" type="button" id="fm-setor" hidden>
+                  <span class="menu-item-ico" aria-hidden="true">▱</span>
+                  <span class="menu-item-txt"><strong>Criar setor</strong><small>Desenhar a área ou em círculo</small></span>
+                  <span class="menu-item-seta" aria-hidden="true">›</span>
+                </button>
+                <button class="menu-item" type="button" id="fm-ponto" hidden>
+                  <span class="menu-item-ico" aria-hidden="true">📍</span>
+                  <span class="menu-item-txt"><strong>Marcar ponto de interesse</strong><small>Toque no mapa onde ele fica</small></span>
+                </button>
+              </div>
+              <p class="muted fm-dica" id="fm-dica"></p>
+              <p class="fm-pendentes" id="fm-pendentes" role="status" hidden></p>
+            </section>
+
+            <section class="menu-grupo" id="menu-busca" aria-labelledby="menu-tit-busca">
+              <h3 class="menu-grupo-titulo" id="menu-tit-busca">Busca</h3>
+              <div class="menu-lista">
+                <button class="menu-item menu-item-perigo" type="button" id="menu-saida">
+                  <span class="menu-item-ico" aria-hidden="true">⏹</span>
+                  <span class="menu-item-txt"><strong>Sair da busca</strong><small>Pede a sua saída; os bombeiros liberam</small></span>
+                </button>
+              </div>
+            </section>
+
+            <section class="menu-grupo" id="menu-mapa" aria-labelledby="menu-tit-mapa">
+              <h3 class="menu-grupo-titulo" id="menu-tit-mapa">Mapa</h3>
+              <div class="folha-legenda" id="folha-legenda"></div>
+              <label class="linha-opcao" hidden><input type="checkbox" id="opt-tela" checked> Manter a tela ligada</label>
+            </section>
+
+            <section class="fotos-civil" id="fotos-civil" hidden aria-labelledby="tit-fotos">
+              <h2 class="titulo-secao" id="tit-fotos">Suas fotos</h2>
+              <ul class="fotos-minhas" id="fotos-minhas"></ul>
+            </section>
+
+            <div class="rodape-civil">
+              <button class="btn btn-pequeno btn-link" type="button" id="btn-diag" hidden>Diagnóstico do GPS</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Encerrado -->
+      <section id="tela-encerrado" hidden>
+        <div class="cartao secao">
+          <h2 id="fim-titulo">Operação encerrada</h2>
+          <p id="fim-texto"></p>
+          <p class="muted" id="fim-nota">Sua localização não está mais sendo compartilhada. Você já pode fechar esta página.</p>
+          <p class="muted" id="fim-aguardando" hidden>Se os bombeiros chamarem você de volta, esta tela avisa. Pode deixá-la aberta.</p>
+          <button class="btn btn-primario btn-outra-busca" type="button" data-outra-busca>🔑 Entrar em outra busca com o código</button>
+        </div>
+        <div class="cartao secao voltar-busca" id="fim-voltar" hidden role="alert">
+          <h2>Os bombeiros chamaram você de volta</h2>
+          <p>Você foi incluído de novo nesta busca. Toque no botão para voltar a compartilhar sua localização.</p>
+          <button class="btn btn-primario btn-gigante" type="button" id="btn-voltar-busca">VOLTAR PARA A BUSCA</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Conversa com os bombeiros (abre pelo botão "Falar com os bombeiros") -->
+  <section class="painel-conversa" id="painel-conversa" hidden role="dialog" aria-modal="true" aria-labelledby="tit-conversa">
+    <header class="conversa-cabeca">
+      <button class="btn btn-pequeno" type="button" id="conversa-fechar" aria-label="Voltar para a tela principal">◀ Voltar</button>
+      <h2 id="tit-conversa">Falar com os bombeiros</h2>
+    </header>
+    <ul class="chat-lista" id="hist-msgs" aria-live="polite"></ul>
+    <p class="muted chat-vazio" id="hist-vazio">Nenhuma mensagem ainda. Escreva abaixo para falar com os bombeiros.</p>
+    <form class="chat-form" id="form-msg" novalidate>
+      <label class="sr-only" for="msg-texto">Mensagem para os bombeiros</label>
+      <textarea class="campo" id="msg-texto" maxlength="1000" rows="2" placeholder="Escreva para os bombeiros…"></textarea>
+      <button class="btn btn-escuro" type="submit" id="btn-enviar-msg">ENVIAR</button>
+    </form>
+  </section>
+
+  <!-- Alerta de mensagem recebida -->
+  <div id="alerta-msg" class="alerta-msg" hidden role="alertdialog" aria-modal="true" aria-labelledby="alerta-tit" aria-describedby="alerta-texto">
+    <div class="alerta-cabeca">
+      <div class="tit" id="alerta-tit"></div>
+      <div class="sub">MENSAGEM DOS BOMBEIROS</div>
+    </div>
+    <div class="alerta-corpo">
+      <div class="alerta-texto" id="alerta-texto"></div>
+      <div class="alerta-meta" id="alerta-meta"></div>
+      <div class="alerta-botoes" id="alerta-botoes"></div>
+      <div class="alerta-fila" id="alerta-fila"></div>
+    </div>
+  </div>
+
+  <div id="avisos" aria-live="polite"></div>
+
+  <script src="/api/config"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+  <script src="js/comunicacao.js"></script>
+  <script src="js/interface.js"></script>
+  <script src="js/versao.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" integrity="sha384-MtIdllebpZyms2pw9K3YJl8BEqrKNQCdSFAySjeglab6z2PkeFdF4Lb9cDsnxQuG" crossorigin="anonymous"></script>
+  <script src="js/fotos.js"></script>
+  <script src="js/gps.js"></script>
+  <script src="js/trilha-local.js"></script>
+  <script src="js/fila-estado.js"></script>
+  <script src="js/rotas.js"></script>
+  <script src="js/coords.js"></script>
+  <script src="js/giro-mapa.js"></script>
+  <script src="js/alpinequest.js"></script>
+  <script src="js/arquivos.js"></script>
+  <script src="js/trilha-geo.js"></script>
+  <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js" integrity="sha384-pbKNZbDshUsLnZMIVsn/t+j3xEY9PGfuX5Z22l5rcy/obXz3EwaMx1F5d9sRsJMn" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js" integrity="sha384-pAKrddYWxjFAIJwatOtmmtq9ebz3ZwluHCEg3pqOMpOporUofLqz/l5hs+0LAWaH" crossorigin="anonymous"></script>
+  <script src="js/mapa-offline.js"></script>
+  <script src="js/mapa-vetor.js"></script>
+  <script src="js/app-nativo.js"></script>
+  <script src="js/participante.js"></script>
+</body>
+</html>

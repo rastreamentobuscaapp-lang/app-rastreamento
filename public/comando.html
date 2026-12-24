@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="pt-BR" data-pagina="militar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06080a">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="gbs-versao" content="1.24.1">
+  <title>Rastreamento GBS — Comando</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="img/icone-gbs.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/comando.css">
+  <link rel="stylesheet" href="css/identidade.css">
+  <script src="js/tema.js"></script>
+</head>
+<body>
+
+  <!-- Carregando -->
+  <section id="tela-carregando" class="tela-centro">
+    <p>Carregando…</p>
+  </section>
+
+  <!-- Login -->
+  <section id="tela-login" class="tela-centro" hidden>
+    <form id="form-login" class="cartao cartao-login" novalidate>
+      <div class="marca">
+        <img class="marca-icone marca-logo" src="img/icone-gbs.png" alt="GBS" width="44" height="44">
+        <div>
+          <h1>Comando</h1>
+          <small>Rastreamento GBS · Acesso restrito</small>
+        </div>
+      </div>
+      <button class="versao-selo" type="button" data-versao></button>
+      <div class="grupo">
+        <label class="rotulo" for="login-email">E-mail</label>
+        <input class="campo" id="login-email" type="email" autocomplete="username" required>
+      </div>
+      <div class="grupo">
+        <label class="rotulo" for="login-senha">Senha</label>
+        <input class="campo" id="login-senha" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primario btn-gigante" type="submit" id="btn-entrar">ENTRAR</button>
+      <p class="erro-form" id="login-erro" role="alert" hidden></p>
+      <p class="ajuda">Somente militares cadastrados como responsáveis podem acessar este painel.</p>
+      <p class="ajuda ajuda-link">Ainda não tem acesso? <button class="link-botao" type="button" id="btn-solicitar-acesso">Pedir acesso</button></p>
+    </form>
+  </section>
+
+  <!-- Usuário sem autorização -->
+  <section id="tela-sem-permissao" class="tela-centro" hidden>
+    <div class="cartao cartao-login">
+      <h1 class="titulo-aviso">Acesso não autorizado</h1>
+      <p id="sem-permissao-texto">Este usuário não está cadastrado como responsável. Peça ao administrador do sistema para autorizar o seu acesso.</p>
+      <button class="btn btn-escuro btn-gigante" type="button" data-acao="sair">SAIR</button>
+    </div>
+  </section>
+
+  <!-- Link público do painel: link desligado, trocado ou sem conexão -->
+  <section id="tela-publico-erro" class="tela-centro" hidden>
+    <div class="cartao cartao-login">
+      <h1 class="titulo-aviso">Não foi possível abrir</h1>
+      <p id="publico-erro-texto"></p>
+      <button class="btn btn-escuro btn-gigante" type="button" id="publico-erro-tentar">TENTAR DE NOVO</button>
+    </div>
+  </section>
+
+  <!-- Pedido de acesso (modal aberto pela tela de login) -->
+  <template id="tpl-form-solicitacao">
+    <form class="form-resp" novalidate>
+      <h2 id="modal-titulo">Pedir acesso ao painel</h2>
+      <div class="grade-resp">
+        <div class="grupo">
+          <label class="rotulo" for="sol-nome">Nome / posto e graduação</label>
+          <input class="campo" id="sol-nome" maxlength="60" autocomplete="name" placeholder="Ex.: Sgt BM Fulano de Tal">
+        </div>
+        <div class="grupo">
+          <label class="rotulo" for="sol-email">E-mail (será o login)</label>
+          <input class="campo" id="sol-email" type="email" maxlength="200" autocomplete="username" placeholder="fulano@cbm…">
+        </div>
+        <div class="grupo">
+          <label class="rotulo" for="sol-senha">Senha (mínimo de 8 caracteres)</label>
+          <input class="campo" id="sol-senha" type="password" maxlength="72" autocomplete="new-password">
+        </div>
+        <div class="grupo">
+          <label class="rotulo" for="sol-senha2">Confirmar senha</label>
+          <input class="campo" id="sol-senha2" type="password" maxlength="72" autocomplete="new-password">
+        </div>
+      </div>
+      <p class="erro-form" id="sol-erro" role="alert" hidden></p>
+      <p class="ajuda">Um administrador vai analisar o pedido. Você só entra depois da aprovação, e o acesso é de responsável comum (não de administrador).</p>
+      <div class="modal-acoes">
+        <button class="btn" type="button" id="sol-cancelar">Cancelar</button>
+        <button class="btn btn-primario" type="submit" id="sol-enviar">ENVIAR PEDIDO</button>
+      </div>
+    </form>
+  </template>
+
+  <!-- Lista de operações -->
+  <section id="tela-operacoes" hidden>
+    <header class="barra-topo">
+      <div class="marca">
+        <img class="marca-icone marca-logo" src="img/icone-gbs.png" alt="GBS" width="44" height="44">
+        <div><h1>Operações de busca</h1><small id="usuario-nome"></small></div>
+        <button class="versao-selo" type="button" data-versao></button>
+      </div>
+      <div class="barra-espaco"></div>
+      <div class="menu-topo" id="menu-topo">
+        <button class="btn btn-barra btn-pequeno menu-topo-botao" type="button" id="btn-menu-topo" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-topo-lista">
+          <span aria-hidden="true">☰</span> Menu
+        </button>
+        <div class="menu-topo-lista" id="menu-topo-lista" role="menu" hidden>
+          <a class="menu-topo-item" role="menuitem" href="#responsaveis" id="btn-responsaveis" hidden><span aria-hidden="true">◎</span> Usuários</a>
+          <button class="menu-topo-item" type="button" role="menuitem" id="btn-minha-conta"><span aria-hidden="true">◉</span> Minha conta</button>
+          <button class="menu-topo-item menu-topo-versao" type="button" role="menuitem" data-versao>Versão</button>
+          <button class="menu-topo-item menu-topo-sair" type="button" role="menuitem" data-acao="sair"><span aria-hidden="true">⏻</span> Sair</button>
+        </div>
+      </div>
+    </header>
+    <div class="conteudo">
+      <div class="vistas-linha">
+      <div class="vistas" role="tablist" aria-label="O que mostrar">
+        <button class="vista-botao" type="button" role="tab" id="vista-btn-dashboard" data-vista="dashboard" aria-selected="true">▦ Dashboard</button>
+        <button class="vista-botao" type="button" role="tab" id="vista-btn-lista" data-vista="lista" aria-selected="false">☰ Operações</button>
+      </div>
+      <button class="btn btn-pequeno" type="button" id="btn-treino-caes" title="Aplicativo de treinamento de cães: cães, condutores, binômios, diário de treino, fases, locais, agenda, exames e formação. Não depende de operação.">🐕‍🦺 Treinamento de cães</button>
+      </div>
+      <section class="dash-caixa" id="vista-dashboard" aria-label="Dashboard">
+        <div id="estudos-geral-corpo"></div>
+      </section>
+      <div class="cartao secao" id="vista-lista" hidden>
+        <div class="ops-topo">
+          <h2 id="ops-titulo">Minhas operações</h2>
+          <!-- o cadastro abre num modal (comando.js: abrirNovaOperacao) -->
+          <button class="btn btn-primario" type="button" id="btn-nova-op">+ Nova operação</button>
+        </div>
+        <div class="filtros" role="search" aria-label="Filtrar operações">
+          <input class="campo filtro-busca" id="ops-busca" type="search" placeholder="Buscar por nome, local ou descrição" aria-label="Buscar operação">
+          <select class="campo" id="ops-situacao" aria-label="Situação">
+            <option value="">Todas as situações</option><option value="ativa">Ativas</option><option value="encerrada">Encerradas</option>
+          </select>
+          <select class="campo" id="ops-criador" aria-label="Criada por" hidden>
+            <option value="">Todos os responsáveis</option><option value="eu">Criadas por mim</option><option value="outros">Criadas por outros</option>
+          </select>
+          <select class="campo" id="ops-periodo" aria-label="Período do acionamento">
+            <option value="">Qualquer data</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option>
+          </select>
+          <button class="btn btn-pequeno" type="button" id="ops-limpar">Limpar</button>
+        </div>
+        <p class="muted contagem" id="ops-contagem" aria-live="polite"></p>
+        <ul class="lista-ops" id="lista-ops"></ul>
+        <p class="muted" id="ops-vazio" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Administração dos responsáveis (somente administradores) -->
+  <section id="tela-responsaveis" hidden>
+    <header class="barra-topo">
+      <a class="btn btn-barra btn-pequeno" href="#" title="Voltar para as operações" aria-label="Voltar para as operações">◀</a>
+      <div class="marca">
+        <img class="marca-icone marca-logo" src="img/icone-gbs.png" alt="GBS" width="44" height="44">
+        <div><h1>Usuários</h1><small>Cadastro, perfis e permissões</small></div>
+      </div>
+      <div class="barra-espaco"></div>
+    </header>
+    <div class="conteudo">
+      <div class="vistas" role="tablist" aria-label="Usuários">
+        <button class="vista-botao" type="button" role="tab" id="cfg-btn-responsaveis" data-cfg="responsaveis" aria-selected="true">◎ Usuários</button>
+        <button class="vista-botao" type="button" role="tab" id="cfg-btn-perfis" data-cfg="perfis" aria-selected="false">⚿ Perfis e permissões</button>
+      </div>
+      <section class="cartao secao" id="cfg-perfis" aria-label="Perfis e permissões" hidden>
+        <div id="perfis-corpo"></div>
+      </section>
+      <div id="cfg-responsaveis">
+      <template id="tpl-form-resp">
+      <form class="form-resp" novalidate>
+        <h2 id="modal-titulo">Cadastrar usuário</h2>
+        <div class="grade-resp">
+          <div class="grupo">
+            <label class="rotulo" for="resp-nome">Nome / posto e graduação</label>
+            <input class="campo" id="resp-nome" maxlength="60" autocomplete="off" placeholder="Ex.: Sgt BM Fulano de Tal">
+          </div>
+          <div class="grupo">
+            <label class="rotulo" for="resp-email">E-mail (será o login)</label>
+            <input class="campo" id="resp-email" type="email" maxlength="200" autocomplete="off" placeholder="fulano@cbm…">
+          </div>
+          <div class="grupo">
+            <label class="rotulo" for="resp-senha">Senha provisória</label>
+            <div class="link-caixa">
+              <input class="campo mono" id="resp-senha" type="text" maxlength="72" autocomplete="new-password" spellcheck="false">
+              <button class="btn" type="button" id="resp-gerar">Gerar</button>
+            </div>
+          </div>
+          <label class="linha-opcao"><input type="checkbox" id="resp-admin"> Também é administrador (pode cadastrar outros usuários)</label>
+        </div>
+        <p class="erro-form" id="resp-erro" role="alert" hidden></p>
+        <p class="ajuda">O login é criado na hora, sem e-mail de confirmação. Passe o endereço do painel, o e-mail e a senha provisória ao colega; ele pode trocar a senha em "Minha conta".</p>
+        <div class="modal-acoes">
+          <button class="btn" type="button" id="resp-cancelar">Cancelar</button>
+          <button class="btn btn-primario" type="submit" id="resp-cadastrar">CADASTRAR</button>
+        </div>
+      </form>
+      </template>
+
+      <div class="cartao secao credenciais" id="resp-credenciais" hidden>
+        <h2>Acesso criado</h2>
+        <pre class="mono" id="resp-cred-texto"></pre>
+        <div class="acoes-linha">
+          <button class="btn btn-escuro" type="button" id="resp-cred-copiar">Copiar dados de acesso</button>
+          <button class="btn" type="button" id="resp-cred-fechar">Fechar</button>
+        </div>
+        <p class="nota">Por segurança, esta senha não será mostrada de novo. Se for perdida, use "Redefinir senha".</p>
+      </div>
+
+      <div class="cartao secao" id="sec-solicitacoes" hidden>
+        <div class="ops-topo">
+          <h2>Pedidos de acesso <span class="contagem" id="sol-contagem"></span></h2>
+        </div>
+        <ul class="lista-resp" id="lista-solicitacoes"></ul>
+      </div>
+
+      <div class="cartao secao">
+        <div class="ops-topo">
+          <h2>Usuários cadastrados</h2>
+          <!-- o cadastro abre num modal (comando.js: abrirCadastroResponsavel) -->
+          <button class="btn btn-primario" type="button" id="btn-novo-resp">+ Cadastrar usuário</button>
+        </div>
+        <div class="filtros" role="search" aria-label="Filtrar usuários">
+          <input class="campo filtro-busca" id="resp-busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário">
+          <select class="campo" id="resp-situacao" aria-label="Situação">
+            <option value="">Todos</option><option value="ativos">Com acesso</option><option value="desativados">Desativados</option>
+          </select>
+          <select class="campo" id="resp-papel" aria-label="Papel">
+            <option value="">Todos os papéis</option><option value="admin">Administradores</option><option value="comuns">Usuários comuns</option>
+          </select>
+          <button class="btn btn-pequeno" type="button" id="resp-limpar">Limpar</button>
+        </div>
+        <p class="muted contagem" id="resp-contagem" aria-live="polite"></p>
+        <ul class="lista-resp" id="lista-resp"></ul>
+        <p class="muted" id="resp-vazio" hidden></p>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Painel da operação -->
+  <section id="tela-painel" hidden>
+    <div class="painel-carregando" id="painel-carregando" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="painel-carregando-txt">Carregando a operação…</span></div>
+    <header class="barra-topo painel-topo">
+      <button class="btn btn-barra btn-pequeno" type="button" id="btn-voltar" title="Voltar para as operações" aria-label="Voltar para as operações">◀</button>
+      <div class="titulo-op">
+        <strong id="op-codigo"></strong>
+        <span id="op-sub"></span>
+        <button class="comando-chip" type="button" id="comando-chip" hidden></button>
+      </div>
+      <div class="modo-seletor" id="modo-seletor" role="group" aria-label="Modo da tela">
+        <button type="button" id="modo-operacao" class="ativo" aria-pressed="true" title="Mapa operacional">Operação</button>
+        <button type="button" id="modo-sci" aria-pressed="false" title="Modo SCI: Posto de Comando, organograma, períodos, vítimas e formulários">SCI</button>
+      </div>
+      <button class="versao-selo" type="button" data-versao></button>
+      <span class="pilula-conexao" id="pilula" role="status"><span class="ponto ponto-aguardando"></span><span>Conectando…</span></span>
+      <!-- Ações mais usadas, sempre à vista no topo (no celular, numa faixa logo abaixo) -->
+      <div class="acoes-topo acoes-zona" id="acoes-topo" role="toolbar" aria-label="Ações rápidas" data-zona="topo" data-zona-nome="Cabeçalho">
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-ponto" title="Marcar um ponto de interesse no mapa"><span class="ico-acao" aria-hidden="true">▾</span><span class="rotulo-acao">Marcar ponto</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="btn-registrar-foto" title="Registrar uma foto com a localização"><span class="ico-camera" aria-hidden="true"></span><span class="rotulo-acao">Foto</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-setor" title="Novo setor de busca: desenhando a área ou por raio"><span class="ico-acao" aria-hidden="true">⬠</span><span class="rotulo-acao">Setor</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-trilha" title="Desenhe e depois escolha: trilha já feita, planejada ou enviar para alguém percorrer"><span class="ico-acao" aria-hidden="true">〰</span><span class="rotulo-acao">Trilha</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="btn-regua" aria-pressed="false" title="Régua circular no centro da tela: mostra as distâncias a partir do centro"><span class="ico-acao" aria-hidden="true">◎</span><span class="rotulo-acao">Régua</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-cenario" title="POA/POD: probabilidade de a pessoa estar em cada setor e registro das buscas"><span class="ico-acao" aria-hidden="true">◍</span><span class="rotulo-acao">POA/POD</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-dashboard" title="Dashboard da operação"><span class="ico-acao" aria-hidden="true">▦</span><span class="rotulo-acao">Dashboard</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo btn-msgs" type="button" id="btn-mensagens" aria-label="Mensagens, relatos e fotos" aria-controls="central" aria-expanded="false" title="Mensagens, relatos e fotos dos participantes">
+          <span class="ico-msg" aria-hidden="true"></span><span class="rotulo-acao">Mensagens</span>
+          <span class="contador" id="contador-msgs" hidden>0</span>
+        </button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="btn-convite" hidden title="Convidar participantes para esta operação"><span class="ico-acao" aria-hidden="true">＋</span><span class="rotulo-acao">Convidar</span></button>
+      </div>
+      <button class="btn etiqueta-topo btn-recolher-topo" type="button" id="btn-recolher-topo" aria-label="Esconder o cabeçalho" title="Esconder o cabeçalho para ganhar espaço no mapa"><span aria-hidden="true">▲</span> Esconder cabeçalho</button>
+      <div class="painel-acoes">
+        <button class="btn btn-barra btn-pequeno btn-ajuda" type="button" id="btn-ajuda" hidden title="Pedidos de ajuda em aberto: abrir o tratamento"><span aria-hidden="true">🆘</span> <span id="ajuda-qtd">0</span> <span id="ajuda-tempo" class="rotulo-longo"></span></button>
+        <button class="btn btn-barra btn-pequeno btn-pedidos" type="button" id="btn-pedidos" hidden title="Pessoas esperando a sua resposta para entrar na operação com o código"><span aria-hidden="true">🔑</span> <span id="pedidos-qtd">0</span> <span class="rotulo-longo">pedido(s) de acesso</span></button>
+        <button class="btn btn-barra btn-pequeno btn-alerta-pendente" type="button" id="btn-alerta-pendente" hidden title="Mensagem de outro responsável aguardando sua resposta">✉ <span id="alerta-pendente-qtd">1</span> <span class="rotulo-longo">para você</span></button>
+        <!-- Layout da tela (workspace): o cadeado liga o modo de arrastar e redimensionar (js/personalizar.js) -->
+        <button class="btn btn-barra btn-pequeno btn-layout" type="button" id="btn-layout" aria-pressed="false" title="Personalizar layout: arrastar botões, barras e a lista para onde preferir">
+          <span class="ico-cadeado" aria-hidden="true"></span><span class="rotulo-longo">Layout</span>
+        </button>
+        <div class="ferramentas" id="ferramentas">
+          <button class="btn btn-barra btn-pequeno btn-ferramentas" type="button" id="btn-ferramentas" aria-label="Ferramentas" aria-haspopup="true" aria-expanded="false" aria-controls="menu-ferramentas" title="Ferramentas da operação e do mapa">
+            <span class="ico-menu" aria-hidden="true"></span><span class="rotulo-longo">Ferramentas</span>
+          </button>
+          <div class="menu-ferramentas" id="menu-ferramentas" role="region" aria-label="Ferramentas" hidden>
+            <div class="menu-cabeca">
+              <strong>Ferramentas</strong>
+              <button class="btn btn-pequeno" type="button" id="menu-fechar" aria-label="Fechar o menu de ferramentas">Fechar</button>
+            </div>
+            <!-- Só aparece com problema real na localização deste aparelho (não é um status permanente) -->
+            <div class="menu-alerta" id="gps-alerta" role="alert" hidden>
+              <p id="gps-alerta-texto"></p>
+              <div class="menu-alerta-acoes">
+                <button class="btn btn-pequeno" type="button" id="gps-alerta-tentar">Tentar de novo</button>
+                <button class="btn btn-pequeno" type="button" id="gps-alerta-como">Como liberar</button>
+              </div>
+            </div>
+            <!-- Pontos pendentes, gravação no aparelho, última sincronização confirmada e falhas da "Minha posição" (js/fila-estado.js) -->
+            <div class="fila-estado" id="fila-estado-meu" hidden></div>
+            <!-- Busca: filtra as funções pelo nome (as seções sem resultado somem) -->
+            <div class="menu-busca"><input class="campo campo-pequeno" type="search" id="menu-filtro" placeholder="Buscar função…" autocomplete="off" aria-label="Buscar função no menu"></div>
+            <!-- Funções em seções (recolhíveis; o estado fica neste aparelho). Marcar ponto, foto, setor, trilha e dashboard ficam no topo da tela. -->
+            <nav class="menu-lista" aria-label="Funções">
+              <section class="menu-secao" data-secao="campo">
+                <button class="menu-secao-titulo" type="button" aria-expanded="true">Em campo</button>
+                <div class="menu-secao-itens">
+                <button class="menu-item menu-minha-trilha" type="button" id="menu-minha-trilha" aria-pressed="false" title="Grava os seus passos como trilha no mapa. A sua localização já fica sempre ligada (sempre com confirmação)"><span class="ico-item" aria-hidden="true">◉</span><span>Gravar minha trilha</span><small class="menu-estado" id="menu-minha-trilha-estado">desligado</small></button>
+                <button class="menu-item menu-vitima" type="button" id="menu-vitima"><span class="ico-item" aria-hidden="true">✚</span><span>Vítima encontrada</span></button>
+                <button class="menu-item" type="button" id="menu-vitima-rapida"><span class="ico-item" aria-hidden="true">⚡</span><span>Cadastro rápido de vítima</span></button>
+                <button class="menu-item" type="button" id="menu-destino"><span class="ico-item" aria-hidden="true">⌖</span><span>Enviar destino</span></button>
+                <button class="menu-item" type="button" id="menu-msg-varios" title="A mesma mensagem, de uma vez, para todos os participantes ou para os grupos escolhidos"><span class="ico-item" aria-hidden="true">✉</span><span>Mensagem para todos ou grupos</span></button>
+                <button class="menu-item" type="button" id="menu-ajuda"><span class="ico-item" aria-hidden="true">🆘</span><span>Pedidos de ajuda</span><small class="menu-estado" id="menu-ajuda-qtd"></small></button>
+                </div>
+              </section>
+              <section class="menu-secao" data-secao="equipes">
+                <button class="menu-secao-titulo" type="button" aria-expanded="true">Equipes</button>
+                <div class="menu-secao-itens">
+                <button class="menu-item" type="button" id="menu-grupos"><span class="ico-item" aria-hidden="true">⚑</span><span>Grupos</span><small class="menu-estado" id="menu-grupos-qtd"></small></button>
+                <button class="menu-item" type="button" id="menu-missoes"><span class="ico-item" aria-hidden="true">➜</span><span>Deslocamentos de grupos</span><small class="menu-estado" id="menu-missoes-qtd"></small></button>
+                <button class="menu-item" type="button" id="menu-binomio"><span class="ico-item" aria-hidden="true">🐕</span><span>Binômio (cão e condutor)</span><small class="menu-estado" id="menu-binomio-qtd"></small></button>
+                <button class="menu-item" type="button" id="menu-drone-agua"><span class="ico-item" aria-hidden="true">✈</span><span>Drone e água</span><small class="menu-estado" id="menu-obs-qtd"></small></button>
+                <button class="menu-item" type="button" id="menu-acesso" title="Código da operação e pessoas pedindo para entrar"><span class="ico-item" aria-hidden="true">🔑</span><span>Código e pedidos de acesso</span><small class="menu-estado" id="menu-acesso-qtd"></small></button>
+                <button class="menu-item" type="button" id="menu-perm-militar" title="O que os participantes militares podem fazer pela página deles (criar setores, marcar pontos…)"><span class="ico-item" aria-hidden="true">🎖</span><span>Funções dos militares</span></button>
+                <button class="menu-item" type="button" id="btn-equipe" title="Responsáveis desta operação"><span class="ico-item" aria-hidden="true">◆</span><span>Equipe de responsáveis</span></button>
+                </div>
+              </section>
+              <section class="menu-secao" data-secao="mapa">
+                <button class="menu-secao-titulo" type="button" aria-expanded="true">Mapa e arquivos</button>
+                <div class="menu-secao-itens">
+                <button class="menu-item" type="button" id="menu-areas"><span class="ico-item" aria-hidden="true">≡</span><span>Setores, trilhas e pontos</span></button>
+                <button class="menu-item" type="button" id="menu-borracha-gps" title="Borracha: apaga trechos da trilha de GPS de um participante (os pontos continuam guardados)"><span class="ico-item" aria-hidden="true">✂</span><span>Apagar trecho de trilha de GPS</span></button>
+                <button class="menu-item" type="button" id="menu-ir-coord"><span class="ico-item" aria-hidden="true">✛</span><span>Ir para coordenada</span></button>
+                <button class="menu-item" type="button" id="menu-medir"><span class="ico-item" aria-hidden="true">↔</span><span>Medir distância e área</span></button>
+                <button class="menu-item" type="button" id="menu-regua" aria-pressed="false"><span class="ico-item" aria-hidden="true">◎</span><span>Régua circular</span></button>
+                <button class="menu-item" type="button" id="menu-importar"><span class="ico-item" aria-hidden="true">⤒</span><span>Importar arquivo</span><small class="menu-estado" id="menu-importados-qtd"></small></button>
+                <button class="menu-item" type="button" id="menu-exportar"><span class="ico-item" aria-hidden="true">⤓</span><span>Exportar</span></button>
+                </div>
+              </section>
+              <section class="menu-secao" data-secao="integracoes">
+                <button class="menu-secao-titulo" type="button" aria-expanded="true">Integrações (em breve)</button>
+                <div class="menu-secao-itens">
+                <button class="menu-item menu-em-breve" type="button" id="menu-integ-drone" title="Em breve: a trilha registrada pelo drone, trazida do site do fabricante, vai para o mapa da operação"><span class="ico-item" aria-hidden="true">🛩</span><span>Trilhas do drone</span><small class="menu-estado selo-em-breve">em breve</small></button>
+                </div>
+              </section>
+              <section class="menu-secao" data-secao="comando">
+                <button class="menu-secao-titulo" type="button" aria-expanded="true">Comando e registros</button>
+                <div class="menu-secao-itens">
+                <button class="menu-item" type="button" id="menu-link-comando" title="Link para outras pessoas acompanharem o mapa sem login, só visualizando"><span class="ico-item" aria-hidden="true">🔗</span><span>Link público do painel</span></button>
+                <button class="menu-item" type="button" id="menu-briefing"><span class="ico-item" aria-hidden="true">★</span><span>Briefing e passagem de comando</span></button>
+                <button class="menu-item" type="button" id="menu-dados-op"><span class="ico-item" aria-hidden="true">ⓘ</span><span>Dados da operação</span><small class="menu-estado" id="menu-dados-estado"></small></button>
+                <button class="menu-item" type="button" id="menu-diario"><span class="ico-item" aria-hidden="true">☰</span><span>IPO (Diário)</span></button>
+                <button class="menu-item" type="button" id="menu-relatorio"><span class="ico-item" aria-hidden="true">▤</span><span>Relatórios (IPO, diário, comando, final e imprensa)</span></button>
+                </div>
+              </section>
+              <section class="menu-secao" data-secao="ajustes">
+                <button class="menu-secao-titulo" type="button" aria-expanded="true">Ajustes</button>
+                <div class="menu-secao-itens">
+                <button class="menu-item" type="button" id="menu-tutorial" title="Mostra, passo a passo, as principais funções do painel"><span class="ico-item" aria-hidden="true">?</span><span>Tutorial do painel</span></button>
+                <button class="menu-item" type="button" id="menu-aparencia"><span class="ico-item" aria-hidden="true">✎</span><span>Personalizar layout</span></button>
+                <button class="menu-item" type="button" id="menu-diag-gps"><span class="ico-item" aria-hidden="true">⌁</span><span>Diagnóstico do GPS</span></button>
+                <label class="menu-item menu-select" for="opt-coord"><span class="ico-item" aria-hidden="true">#</span><span>Formato das coordenadas</span>
+                  <select id="opt-coord" class="campo campo-pequeno" aria-label="Formato das coordenadas">
+                    <option value="dec">Graus decimais</option><option value="gms">Graus, min, seg</option><option value="gmd">Graus e min decimais</option>
+                    <option value="utm">UTM</option><option value="mgrs">MGRS</option>
+                  </select></label>
+                <div class="menu-tema" role="group" aria-label="Tema do aplicativo">
+                  <span class="menu-tema-rotulo">Tema</span>
+                  <div class="seg">
+                    <button class="seg-opcao" type="button" data-tema="escuro" aria-pressed="true">Escuro</button>
+                    <button class="seg-opcao" type="button" data-tema="claro" aria-pressed="false">Claro</button>
+                  </div>
+                </div>
+                <p class="menu-sol" id="menu-sol" hidden></p>
+                </div>
+              </section>
+            </nav>
+            <!-- Ações que não podem ser desfeitas: sempre no fim, separadas, com confirmação -->
+            <section class="menu-grupo menu-zona-perigo" id="menu-zona-perigo" aria-label="Ações definitivas">
+              <button class="menu-item menu-perigo" type="button" id="btn-encerrar"><span class="ico-item" aria-hidden="true">■</span><span>Encerrar operação</span></button>
+              <div class="menu-separador-perigo" aria-hidden="true"></div>
+              <button class="menu-item menu-perigo menu-excluir" type="button" id="btn-excluir-op" hidden><span class="ico-item" aria-hidden="true">✕</span><span>Excluir operação</span></button>
+            </section>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="faixa-encerrada" id="faixa-encerrada" hidden>
+      <span id="faixa-encerrada-texto"></span>
+      <button class="btn btn-pequeno faixa-retomar" type="button" id="faixa-retomar" hidden>↺ Retomar operação</button>
+    </div>
+
+    <!-- Alerta crítico (ex.: equipe pode estar perdida): fica até alguém tocar em Ciente -->
+    <div class="faixa-alerta" id="faixa-alerta" role="alert" hidden>
+      <div class="faixa-alerta-textos" role="button" tabindex="0" aria-expanded="false" title="Tocar para ver o alerta completo">
+        <strong id="faixa-alerta-titulo"></strong>
+        <span id="faixa-alerta-texto"></span>
+        <small id="faixa-alerta-meta"></small>
+      </div>
+      <div class="faixa-alerta-botoes">
+        <button class="btn btn-pequeno" type="button" id="faixa-alerta-mapa">Ver no mapa</button>
+        <button class="btn btn-pequeno btn-escuro" type="button" id="faixa-alerta-ciente">Ciente</button>
+      </div>
+    </div>
+
+    <button class="btn etiqueta-topo btn-mostrar-topo" type="button" id="btn-mostrar-topo" aria-label="Mostrar o cabeçalho" title="Mostrar o cabeçalho"><span aria-hidden="true">▼</span> Mostrar cabeçalho</button>
+
+    <div class="painel-corpo" id="painel-corpo">
+      <div id="mapa" role="region" aria-label="Mapa dos participantes"></div>
+
+      <!-- Filtro por dia e pessoa: canto superior esquerdo, ao lado do zoom (o canto direito é de Camadas e Grupos) -->
+      <div class="filtro-mapa" id="filtro-mapa">
+        <button class="camadas-botao camadas-filtro" type="button" id="btn-filtro-mapa" aria-haspopup="dialog" title="Ver no mapa só um dia ou uma pessoa">
+          <span class="ico-filtro" aria-hidden="true">📅</span><span class="camadas-rotulo">Dia</span><small class="camadas-resumo" id="filtro-resumo"></small>
+        </button>
+      </div>
+
+      <!-- Mapa e camadas: tipo de mapa, modo de visualização e camadas operacionais (sempre à mão, fora do menu) -->
+      <div class="camadas-mapa" id="camadas-mapa">
+        <button class="camadas-botao" type="button" id="btn-camadas" aria-expanded="false" aria-controls="camadas-painel" title="Tipo de mapa, relevo 3D e camadas">
+          <span class="ico-camadas" aria-hidden="true"></span><span class="camadas-rotulo">Camadas</span><small class="camadas-resumo" id="camadas-resumo"></small>
+        </button>
+        <div class="camadas-painel" id="camadas-painel" role="region" aria-label="Mapa e camadas" hidden>
+          <div class="camadas-cabeca">
+            <strong>Mapa e camadas</strong>
+            <button class="btn btn-pequeno camadas-fechar" type="button" id="camadas-fechar" aria-label="Fechar o painel de camadas">✕</button>
+          </div>
+          <section class="camadas-secao camadas-base" aria-label="Tipo de mapa e visualização">
+            <div>
+              <h4 id="cm-base">Tipo de mapa</h4>
+              <div class="seg" role="radiogroup" aria-labelledby="cm-base">
+                <button class="seg-opcao" type="button" role="radio" data-camada="osm" aria-checked="true">Mapa</button>
+                <button class="seg-opcao" type="button" role="radio" data-camada="topo" aria-checked="false">Topográfico</button>
+                <button class="seg-opcao" type="button" role="radio" data-camada="satelite" aria-checked="false">Satélite</button>
+              </div>
+            </div>
+            <div>
+              <h4 id="cm-modo">Visualização</h4>
+              <div class="seg">
+                <button class="seg-opcao" type="button" id="modo-2d" aria-pressed="true">Plano 2D</button>
+                <button class="seg-opcao" type="button" id="menu-3d" aria-pressed="false">Relevo 3D</button>
+              </div>
+            </div>
+            <p class="camadas-nota" id="nota-3d" hidden></p>
+          </section>
+          <!-- O que aparece no mapa: um botão por camada (aceso = visível), agrupados por assunto -->
+          <section class="camadas-secao" aria-labelledby="cm-mostrar">
+            <div class="camadas-titulo-linha">
+              <h4 id="cm-mostrar">Mostrar no mapa</h4>
+              <button class="btn-link-camadas" type="button" data-modo-mapa="tudo" aria-pressed="true" title="Acender todas as camadas">Mostrar tudo</button>
+            </div>
+            <div class="grupo-camadas" role="group" aria-labelledby="gc-equipes">
+              <h5 id="gc-equipes">Equipes</h5>
+              <div class="chips-camadas">
+                <button class="chip-camada" type="button" id="opt-pessoas" aria-pressed="true"><span class="camada-sinal sinal-pessoa" aria-hidden="true"></span><span class="chip-txt">Pessoas</span></button>
+                <button class="chip-camada" type="button" id="opt-trilhas" aria-pressed="true"><span class="camada-sinal sinal-trilha" aria-hidden="true"></span><span class="chip-txt">Trilhas de GPS</span></button>
+                <button class="chip-camada" type="button" id="opt-trilhas-discretas" aria-pressed="true" title="Trilhas apagadas, sem as setas; a trilha tocada volta a ter a cor forte"><span class="camada-sinal sinal-trilha sinal-trilha-discreta" aria-hidden="true"></span><span class="chip-txt">Trilhas discretas</span></button>
+                <button class="chip-camada" type="button" id="opt-nomes" aria-pressed="false"><span class="camada-sinal sinal-nome" aria-hidden="true">Aa</span><span class="chip-txt">Nomes</span></button>
+              </div>
+            </div>
+            <div class="grupo-camadas" role="group" aria-labelledby="gc-busca">
+              <h5 id="gc-busca">Planejamento da busca</h5>
+              <div class="chips-camadas">
+                <button class="chip-camada" type="button" id="opt-setores" aria-pressed="true"><span class="camada-sinal sinal-setor" aria-hidden="true"></span><span class="chip-txt">Setores</span></button>
+                <button class="chip-camada" type="button" id="opt-desenhadas-planejadas" aria-pressed="true"><span class="camada-sinal sinal-desenhada-planejada" aria-hidden="true"></span><span class="chip-txt">Trilhas planejadas</span></button>
+                <button class="chip-camada" type="button" id="opt-desenhadas-percorridas" aria-pressed="true"><span class="camada-sinal sinal-desenhada-percorrida" aria-hidden="true"></span><span class="chip-txt">Trilhas percorridas</span></button>
+                <button class="chip-camada" type="button" id="opt-pontos" aria-pressed="true"><span class="camada-sinal sinal-ponto" aria-hidden="true"></span><span class="chip-txt">Pontos de interesse</span></button>
+                <button class="chip-camada" type="button" id="opt-local" aria-pressed="true"><span class="camada-sinal sinal-local" aria-hidden="true"></span><span class="chip-txt">Local da operação</span></button>
+              </div>
+            </div>
+            <div class="grupo-camadas" role="group" aria-labelledby="gc-campo">
+              <h5 id="gc-campo">Registros do campo</h5>
+              <div class="chips-camadas">
+                <button class="chip-camada" type="button" id="opt-relatos" aria-pressed="true"><span class="camada-sinal sinal-relato" aria-hidden="true"></span><span class="chip-txt">Relatos</span></button>
+                <button class="chip-camada" type="button" id="opt-fotos" aria-pressed="true"><span class="camada-sinal sinal-foto" aria-hidden="true"></span><span class="chip-txt">Fotos</span></button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+
+      <!-- Meteorologia (js/meteo.js): aviso no mapa e painel com radar, previsão e alertas -->
+      <!-- Avisos do topo do mapa, EMPILHADOS (nunca um em cima do outro): desenho em andamento, deslocamento, filtro e tempo -->
+      <div class="pilha-topo" id="pilha-topo">
+        <!-- Barra do modo de desenho (setores, pontos, destino) -->
+        <div class="barra-desenho" id="barra-desenho" role="status" hidden>
+          <span class="barra-desenho-texto" id="barra-desenho-texto"></span>
+          <span class="barra-desenho-extra" id="barra-desenho-extra"></span>
+          <span class="barra-desenho-botoes" id="barra-desenho-botoes"></span>
+        </div>
+        <div class="meteo-aviso" id="meteo-aviso" role="status" hidden>
+          <span id="meteo-aviso-texto"></span>
+          <span class="meteo-aviso-botoes">
+            <button class="btn btn-pequeno" type="button" id="meteo-aviso-ver">Ver</button>
+            <button class="pilha-x" type="button" id="meteo-aviso-ocultar" aria-label="Ocultar o aviso de tempo" title="Ocultar o aviso">×</button>
+          </span>
+        </div>
+      </div>
+      <section class="meteo-painel" id="meteo-painel" role="region" aria-label="Meteorologia" hidden>
+        <div class="meteo-cabeca">
+          <div>
+            <strong>Meteorologia</strong>
+            <p class="meteo-status" id="meteo-status"></p>
+          </div>
+          <button class="btn btn-pequeno" type="button" id="meteo-fechar" aria-label="Fechar o painel de meteorologia">✕</button>
+        </div>
+
+        <!-- Situação do tempo em linguagem simples: agora, o que muda e as próximas horas -->
+        <div class="meteo-resumo" id="meteo-resumo" hidden>
+          <div class="meteo-resumo-topo"><span class="meteo-resumo-icone" id="meteo-resumo-icone" aria-hidden="true"></span><div><strong id="meteo-resumo-titulo"></strong><p id="meteo-resumo-agora"></p></div></div>
+          <p class="meteo-resumo-depois" id="meteo-resumo-depois"></p>
+          <ol class="meteo-horas" id="meteo-horas" aria-label="Próximas horas"></ol>
+        </div>
+
+        <div class="meteo-alertas" id="meteo-alertas"></div>
+        <p class="muted" id="meteo-alertas-vazio" hidden></p>
+        <button class="btn btn-pequeno meteo-mais" type="button" id="meteo-mais-alertas" hidden></button>
+
+        <div class="meteo-chips" role="group" aria-label="Camadas no mapa">
+          <button class="meteo-chip" type="button" id="meteo-chuva" aria-pressed="true" title="Onde o modelo de previsão indica chuva agora, em cores de radar (não é medição de radar)">Chuva prevista</button>
+          <button class="meteo-chip" type="button" id="meteo-radar" aria-pressed="true" title="Radar meteorológico: chuva medida agora">Radar</button>
+          <button class="meteo-chip" type="button" id="meteo-vento" aria-pressed="false">Vento</button>
+          <button class="meteo-chip" type="button" id="meteo-temp" aria-pressed="false">Temperatura</button>
+        </div>
+        <div class="meteo-area-grade" role="radiogroup" aria-label="Área de vento, temperatura e chuva no mapa">
+          <span class="meteo-detalhe">Área:</span>
+          <button class="meteo-chip" type="button" role="radio" data-area="operacao" aria-checked="false" title="240 km ao redor da operação (mais detalhe)">Operação</button>
+          <button class="meteo-chip" type="button" role="radio" data-area="parana" aria-checked="true" title="O Paraná inteiro">Paraná</button>
+          <button class="meteo-chip" type="button" role="radio" data-area="brasil" aria-checked="false" title="O Brasil inteiro (menos detalhe)">Brasil</button>
+        </div>
+        <div class="meteo-legenda" id="meteo-legenda" hidden></div>
+
+        <div class="meteo-radar-controle" id="meteo-radar-bloco" hidden>
+          <button class="btn btn-pequeno" type="button" id="meteo-play" aria-label="Animar o radar">▶</button>
+          <input type="range" id="meteo-range" min="0" max="0" value="0" aria-label="Quadro do radar">
+          <span class="meteo-detalhe" id="meteo-radar-hora"></span>
+        </div>
+
+        <div class="meteo-agora" id="meteo-agora" hidden></div>
+        <p class="meteo-previsao" id="meteo-previsao" hidden></p>
+
+        <div class="meteo-ajustes">
+
+          <button class="btn btn-pequeno" type="button" id="meteo-som" aria-pressed="true">🔔 Som ligado</button>
+          <button class="btn btn-pequeno" type="button" id="meteo-atualizar">Atualizar</button>
+        </div>
+
+        <details class="meteo-mais-info">
+          <summary>Fontes e histórico</summary>
+          <p class="meteo-detalhe" id="meteo-fontes" hidden></p>
+          <p class="meteo-detalhe" id="meteo-grade-estado"></p>
+          <p class="meteo-detalhe meteo-radar-tiles" id="meteo-radar-tiles"></p>
+          <p class="meteo-detalhe"><a id="meteo-teste-tile" href="#" target="_blank" rel="noopener" hidden>Testar um tile do radar (abre em nova aba)</a></p>
+          <ul class="meteo-historico" id="meteo-historico"></ul>
+          <p class="muted" id="meteo-historico-vazio" hidden>Nenhum alerta registrado ainda.</p>
+        </details>
+        <p class="meteo-nota">Orientação de cautela. Não substitui os alertas oficiais nem a decisão do comando. Raios e granizo não são medidos aqui.</p>
+      </section>
+
+
+      <!-- Rota até um participante (ir até a pessoa / mandar apoio), atualizada enquanto ela anda -->
+      <div class="barra-apoio" id="barra-apoio" role="status" hidden>
+        <span class="barra-apoio-texto" id="barra-apoio-texto"></span>
+        <span class="barra-apoio-botoes">
+          <button class="btn btn-pequeno" type="button" id="barra-apoio-ver">Ver</button>
+          <a class="btn btn-pequeno" id="barra-apoio-google" href="#" target="_blank" rel="noopener">Google Maps</a>
+          <button class="btn btn-pequeno btn-perigo" type="button" id="barra-apoio-parar">Parar</button>
+        </span>
+        <button class="pilha-x" type="button" id="barra-apoio-fechar" aria-label="Fechar a barra da rota" title="Fechar a barra (a rota continua no mapa)">×</button>
+      </div>
+
+      <!-- Setores de busca e pontos de interesse -->
+      <aside class="central painel-areas" id="painel-areas" hidden aria-labelledby="areas-titulo" role="dialog">
+        <div class="ficha-cabeca central-cabeca">
+          <h2 id="areas-titulo">Setores, trilhas e pontos</h2>
+          <button class="btn btn-pequeno" type="button" id="areas-fechar" aria-label="Fechar setores, trilhas e pontos">Fechar</button>
+        </div>
+        <div class="ficha-corpo">
+          <div class="ficha-bloco">
+            <h3>Setores de busca (<span id="qtd-setores">0</span>)</h3>
+            <div class="acoes-linha">
+              <button class="btn btn-pequeno" type="button" id="areas-novo-setor">＋ Novo setor</button>
+            </div>
+            <ul class="lista-areas" id="lista-setores"></ul>
+            <p class="muted" id="setores-vazio">Nenhum setor ainda.</p>
+          </div>
+          <div class="ficha-bloco">
+            <h3>Trilhas desenhadas (<span id="qtd-trilhas">0</span>)</h3>
+            <p class="ajuda">Caminhos marcados à mão: <b>planejados</b> (tracejado amarelo) ou <b>percorridos</b> (linha branca). Não são rastro de GPS e não concluem setores.</p>
+            <div class="acoes-linha">
+              <button class="btn btn-pequeno" type="button" id="areas-nova-trilha">＋ Desenhar trilha / trajeto</button>
+            </div>
+            <ul class="lista-areas" id="lista-trilhas"></ul>
+            <p class="muted" id="trilhas-vazio">Nenhuma trilha desenhada.</p>
+          </div>
+          <div class="ficha-bloco">
+            <h3>Trilhas de GPS dos participantes (<span id="qtd-trilhas-gps">0</span>)</h3>
+            <p class="ajuda">O rastro gravado pelo celular de cada pessoa. Toque no nome para abrir a ficha. Com a <b>borracha</b> você apaga trechos do mapa; as posições continuam guardadas e dá para restaurar.</p>
+            <div class="acoes-linha">
+              <button class="btn btn-pequeno" type="button" id="areas-apagar-trechos">✂ Apagar trechos de uma trilha</button>
+            </div>
+            <ul class="lista-areas" id="lista-trilhas-gps"></ul>
+            <p class="muted" id="trilhas-gps-vazio">Ninguém tem trilha de GPS gravada ainda.</p>
+          </div>
+          <div class="ficha-bloco">
+            <h3>Pontos de interesse (<span id="qtd-pontos-int">0</span>)</h3>
+            <div class="acoes-linha">
+              <button class="btn btn-pequeno" type="button" id="areas-novo-ponto">＋ Marcar ponto</button>
+              <button class="btn btn-pequeno" type="button" id="areas-selecionar-pontos" aria-pressed="false" title="Marcar vários pontos para excluir de uma vez">☑ Selecionar para excluir</button>
+            </div>
+            <div class="barra-selecao-pontos" id="barra-selecao-pontos" hidden>
+              <label><input type="checkbox" id="pontos-sel-todos"> Todos</label>
+              <span class="muted" id="pontos-sel-qtd">0 marcados</span>
+              <button class="btn btn-pequeno btn-perigo" type="button" id="pontos-excluir-sel" disabled>🗑 Excluir marcados</button>
+            </div>
+            <ul class="lista-areas" id="lista-pontos-int"></ul>
+            <p class="muted" id="pontos-int-vazio">Nenhum ponto marcado ainda.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Barra do mapa (Camadas, Dia, Meteorologia, Régua…): encosta num dos lados do mapa; no modo Layout, arrastável -->
+      <div class="barra-mapa" id="barra-mapa" data-lado="direita">
+        <button class="barra-mapa-alca" type="button" id="barra-mapa-alca" aria-label="Mover a barra do mapa" title="Arraste para mudar a barra de lugar">
+          <span aria-hidden="true"></span>
+        </button>
+        <div class="acoes-zona acoes-mapa" id="acoes-mapa" role="toolbar" aria-orientation="vertical" aria-label="Ferramentas do mapa" data-zona="mapa" data-zona-nome="Mapa"></div>
+      </div>
+
+      <!-- Largura da lista de participantes: arrastar a borda (ou setas do teclado) -->
+      <div class="lateral-redim" id="lateral-redim" role="separator" aria-orientation="vertical" aria-controls="lateral" aria-label="Largura da lista de participantes" tabindex="0" title="Arraste para mudar a largura da lista"></div>
+
+      <button class="btn btn-pequeno btn-reabrir" type="button" id="btn-mostrar-lateral" aria-controls="lateral" hidden title="Mostrar a lista de participantes">
+        <span aria-hidden="true">«</span> Participantes <span class="contador-mini" id="reabrir-qtd">0</span><span class="ponto-alerta" id="reabrir-alerta" hidden></span>
+      </button>
+
+      <aside class="lateral" id="lateral" aria-label="Participantes">
+        <div class="lateral-cabeca">
+          <!-- Celular/tablet em pé: a lista vira uma gaveta (arrastar ou tocar muda a altura) -->
+          <button class="gaveta-alca" type="button" id="gaveta-alca" aria-controls="lateral" aria-label="Lista de participantes: tocar ou arrastar muda o tamanho"><span aria-hidden="true"></span></button>
+          <div class="linha">
+            <h2>Participantes (<span id="qtd-part">0</span>)</h2>
+            <button class="btn btn-pequeno btn-recolher" type="button" id="btn-recolher" aria-expanded="true">Recolher</button>
+            <button class="btn btn-pequeno btn-ocultar" type="button" id="btn-ocultar-lateral" aria-controls="lateral" title="Ocultar a lista e usar o mapa inteiro"><span aria-hidden="true">»</span> Ocultar</button>
+          </div>
+          <!-- Ações dos participantes (Convidar, Mensagens…): uma das áreas do layout; os botões chegam por js/personalizar.js -->
+          <div class="acoes-zona acoes-participantes" id="acoes-participantes" role="toolbar" aria-label="Ações dos participantes" data-zona="participantes" data-zona-nome="Participantes"></div>
+          <div class="resumo" id="resumo"></div>
+          <div class="lateral-ferramentas">
+            <input class="campo" type="search" id="busca" placeholder="Buscar nome…" aria-label="Buscar participante">
+          </div>
+        </div>
+        <ul class="lista-participantes" id="lista-part"></ul>
+        <p class="lista-vazia" id="lista-vazia">Nenhum participante ainda. Toque em <b>Convidar</b> para compartilhar o link ou o QR Code.</p>
+        <!-- Removidos e saídas liberadas: o cadastro e a trilha continuam; o responsável pode reincluir -->
+        <details class="grupo-removidos" id="grupo-removidos" hidden>
+          <summary>Fora da operação (<span id="qtd-removidos">0</span>) <small class="muted">— removidos ou com saída liberada; podem ser reincluídos</small></summary>
+          <ul class="lista-participantes lista-removidos" id="lista-removidos"></ul>
+        </details>
+      </aside>
+
+      <!-- Central de comunicação: mensagens, relatos e fotos -->
+      <aside class="central" id="central" hidden aria-labelledby="central-titulo" role="dialog">
+        <div class="ficha-cabeca central-cabeca">
+          <h2 id="central-titulo">Comunicação</h2>
+          <button class="btn btn-pequeno" type="button" id="central-fechar" aria-label="Fechar comunicação">Fechar</button>
+        </div>
+        <div class="abas central-abas" role="tablist">
+          <button class="btn btn-pequeno btn-ativo" type="button" role="tab" id="aba-msgs" aria-selected="true" aria-controls="painel-msgs">Mensagens e relatos</button>
+          <button class="btn btn-pequeno" type="button" role="tab" id="aba-fotos" aria-selected="false" aria-controls="painel-fotos"><span>Fotos (<span id="qtd-fotos">0</span>)</span></button>
+          <button class="btn btn-pequeno" type="button" role="tab" id="aba-alertas" aria-selected="false" aria-controls="painel-alertas"><span>Alertas <span class="contador-mini" id="qtd-alertas" hidden>0</span></span></button>
+        </div>
+        <div class="ficha-corpo central-corpo">
+          <div id="painel-msgs" role="tabpanel" aria-labelledby="aba-msgs">
+            <button class="btn btn-pequeno btn-escuro btn-msg-varios" type="button" id="central-msg-varios" title="A mesma mensagem, de uma vez, para todos os participantes ou para os grupos escolhidos">✉ Mensagem para todos ou grupos</button>
+            <div class="filtros" role="group" aria-label="Filtrar">
+              <button class="btn btn-pequeno btn-ativo" type="button" data-filtro="todas">Todas</button>
+              <button class="btn btn-pequeno" type="button" data-filtro="relatos">Relatos</button>
+              <button class="btn btn-pequeno" type="button" data-filtro="mensagens">Mensagens</button>
+            </div>
+            <ul class="feed" id="feed-msgs"></ul>
+            <p class="muted" id="feed-vazio">Nenhuma mensagem dos participantes ainda. Quando alguém escrever ou relatar algo pelo link, aparece aqui.</p>
+          </div>
+          <div id="painel-fotos" role="tabpanel" aria-labelledby="aba-fotos" hidden>
+            <div class="nota" id="minhas-fotos-fila" hidden></div>
+            <ul class="galeria" id="galeria"></ul>
+            <p class="muted" id="galeria-vazia">Nenhuma foto registrada ainda.</p>
+          </div>
+          <div id="painel-alertas" role="tabpanel" aria-labelledby="aba-alertas" hidden>
+            <ul class="feed lista-alertas" id="lista-alertas"></ul>
+            <p class="muted" id="alertas-vazio">Nenhum alerta ainda. Os deslocamentos de grupos geram alertas de início, chegada ao setor, fim da busca e retorno à base.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Ficha do participante -->
+      <aside class="ficha" id="ficha" hidden aria-labelledby="ficha-nome" role="dialog">
+        <!-- Cabeçalho: quem é, de que grupo e como está a posição (sem selos coloridos) -->
+        <div class="ficha-cabeca">
+          <span id="ficha-simbolo"></span>
+          <div class="ficha-titulo">
+            <div class="ficha-nome-linha">
+              <h2 id="ficha-nome"></h2>
+              <button class="btn-renomear" type="button" id="ficha-renomear" title="Mudar o nome mostrado no painel" aria-label="Renomear participante" hidden>✎</button>
+            </div>
+            <small class="ficha-nome-original muted" id="ficha-nome-original" hidden></small>
+            <div class="ficha-resumo" id="ficha-resumo"></div>
+            <p class="ficha-pos" id="ficha-pos"></p>
+          </div>
+          <button class="ficha-x" type="button" id="ficha-fechar" aria-label="Fechar ficha" title="Fechar">✕</button>
+        </div>
+        <div class="ficha-corpo">
+          <!-- O que pede atenção agora -->
+          <div class="ficha-bloco" id="ficha-alerta" hidden></div>
+          <div class="ficha-bloco" id="ficha-saida" hidden></div>
+          <div class="ficha-bloco ficha-situacao" id="ficha-situacao" hidden></div>
+          <p class="ficha-permanencia" id="ficha-permanencia" hidden></p>
+          <p class="ficha-fadiga" id="ficha-fadiga" hidden></p>
+          <p class="ficha-destino" id="ficha-destino" hidden></p>
+          <div class="acoes-linha ficha-acoes">
+            <button class="btn" type="button" id="ficha-centralizar">Ver no mapa</button>
+            <div class="menu-linha-wrap menu-acoes" id="ficha-menu">
+              <button class="btn btn-mais-acoes" type="button" id="ficha-mais" aria-haspopup="menu" aria-expanded="false" title="Mais ações">⋮ Mais</button>
+              <div class="menu-linha" role="menu" hidden>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-enviar-destino" title="Enviar um destino para este participante navegar até lá">🧭 Enviar destino</button>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-ir-ate" title="Traçar a rota até onde esta pessoa está (para ir até ela ou mandar apoio)">📍 Rota até ela</button>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-trilha" aria-pressed="true">Trilha</button>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-gravacao" hidden title="Liga ou desliga a gravação do caminho desta pessoa (a posição atual continua aparecendo)">⏹ Desativar a gravação da trilha</button>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-apagar-trechos" hidden title="Borracha: apaga trechos da trilha desta pessoa do mapa (os pontos continuam guardados)">✂ Apagar trechos da trilha</button>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-restaurar-trechos" hidden title="Volta a mostrar os trechos da trilha que foram apagados">↺ Restaurar trechos apagados</button>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-fora-mapa-menu" hidden title="Some do mapa e do link público: a localização e a trilha. Nada é apagado.">⊘ Tirar do mapa</button>
+                <button class="menu-linha-item" role="menuitem" type="button" id="ficha-vitima" hidden title="Registrar que esta pessoa encontrou a vítima">✚ Encontrou a vítima</button>
+                <a class="menu-linha-item" role="menuitem" id="ficha-ligar" href="#" hidden>📞 Ligar</a>
+              </div>
+            </div>
+          </div>
+          <!-- Duas abas: a conversa (uso constante) e os dados da pessoa -->
+          <div class="ficha-abas" role="tablist" aria-label="Ficha do participante">
+            <button class="ficha-aba" type="button" role="tab" id="ficha-aba-conversa" data-aba="conversa" aria-selected="true">Conversa</button>
+            <button class="ficha-aba" type="button" role="tab" id="ficha-aba-dados" data-aba="dados" aria-selected="false">Dados</button>
+          </div>
+          <section class="ficha-painel" data-aba-painel="conversa" role="tabpanel" aria-labelledby="ficha-aba-conversa">
+            <div class="ficha-mensagens" id="ficha-conversa">
+              <h3 class="sr-only" id="ficha-msgs-titulo">Mensagens</h3>
+              <ul class="msgs conversa" id="ficha-msgs" aria-live="polite"></ul>
+              <div class="cmd-rapidos" id="ficha-cmd-rapidos">
+                <span class="cmd-rapidos-rotulo" id="ficha-cmd-titulo">Orientação rápida</span>
+                <div class="comandos comandos-compactos" id="ficha-comandos" role="group" aria-labelledby="ficha-cmd-titulo"></div>
+              </div>
+              <form class="resposta-rapida" id="form-resposta" novalidate>
+                <label class="sr-only" for="resposta-texto">Mensagem</label>
+                <textarea class="campo" id="resposta-texto" rows="2" maxlength="500" placeholder="Escrever mensagem…"></textarea>
+                <button class="btn btn-escuro" type="submit" id="btn-responder">Enviar</button>
+              </form>
+              <p class="ficha-aviso" id="ficha-cmd-aviso" hidden></p>
+            </div>
+          </section>
+          <section class="ficha-painel" data-aba-painel="dados" role="tabpanel" aria-labelledby="ficha-aba-dados" hidden>
+            <dl class="dados ficha-dados" id="ficha-dados"></dl>
+            <div class="ficha-sub" id="ficha-grupos-bloco" hidden>
+              <h3>Grupos</h3>
+              <div id="ficha-grupos"></div>
+            </div>
+            <div class="ficha-sub" id="ficha-fotos-bloco" hidden>
+              <h3>Fotos (<span id="ficha-qtd-fotos">0</span>)</h3>
+              <ul class="galeria galeria-mini" id="ficha-fotos"></ul>
+            </div>
+            <details class="ficha-sub ficha-hist-det">
+              <summary>Histórico de posições (<span id="ficha-qtd-pontos">0</span> pontos)</summary>
+              <div class="hist-rolagem">
+                <table class="tabela-hist">
+                  <thead><tr><th>Horário</th><th>Latitude</th><th>Longitude</th><th>Precisão</th><th title="Tempo entre a captura pelo GPS e a chegada ao servidor">Chegou</th></tr></thead>
+                  <tbody id="ficha-hist"></tbody>
+                </table>
+              </div>
+            </details>
+            <div class="ficha-sub ficha-trilha-acoes">
+              <button class="btn btn-pequeno" type="button" id="ficha-estatisticas">📈 Estatísticas da trilha</button>
+              <button class="btn btn-pequeno" type="button" id="ficha-exportar">⤓ Exportar trilha</button>
+            </div>
+            <div class="ficha-sub ficha-fora-mapa" id="ficha-fora-mapa-caixa">
+              <p class="muted ficha-falhas-gps" id="ficha-falhas-gps" hidden></p>
+              <p class="muted ficha-fora-mapa-info" id="ficha-fora-mapa-info" hidden></p>
+              <button class="btn btn-pequeno" type="button" id="ficha-fora-mapa" title="Some do mapa (e do link público): a localização e a trilha. Nada é apagado.">⊘ Tirar do mapa</button>
+            </div>
+            <button class="btn-link-perigo" type="button" id="ficha-remover">Remover participante da operação</button>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Mensagem recebida de outro responsável -->
+  <div id="alerta-cmd" class="alerta-msg alerta-painel" hidden role="alertdialog" aria-modal="false" aria-labelledby="alerta-cmd-tit" aria-describedby="alerta-cmd-texto">
+    <div class="alerta-cabeca">
+      <div class="sub">Mensagem de outro responsável</div>
+      <div class="tit" id="alerta-cmd-tit"></div>
+      <button class="alerta-fechar" type="button" id="alerta-cmd-fechar" aria-label="Fechar e responder depois" title="Fechar e responder depois">×</button>
+    </div>
+    <div class="alerta-corpo">
+      <div class="alerta-texto" id="alerta-cmd-texto"></div>
+      <div class="alerta-meta" id="alerta-cmd-meta"></div>
+      <div class="alerta-botoes" id="alerta-cmd-botoes"></div>
+      <div class="alerta-fila" id="alerta-cmd-fila"></div>
+    </div>
+  </div>
+
+  <!-- Relevo em 3D (MapLibre GL + modelo digital de terreno), carregado só quando aberto -->
+  <section class="visao-3d" id="visao-3d" hidden role="dialog" aria-modal="true" aria-labelledby="visao-3d-titulo">
+    <header class="visao-3d-cabeca">
+      <button class="btn btn-pequeno" type="button" id="visao-3d-fechar">◀ Voltar ao mapa</button>
+      <h2 id="visao-3d-titulo">Relevo em 3D</h2>
+      <div class="seg seg-3d" role="radiogroup" aria-label="Tipo de mapa no 3D">
+        <button class="seg-opcao" type="button" role="radio" data-camada="osm" aria-checked="true">Mapa</button>
+        <button class="seg-opcao" type="button" role="radio" data-camada="topo" aria-checked="false">Topográfico</button>
+        <button class="seg-opcao" type="button" role="radio" data-camada="satelite" aria-checked="false">Satélite</button>
+      </div>
+      <button class="btn btn-pequeno" type="button" id="visao-3d-atualizar">Atualizar posições</button>
+    </header>
+    <div class="visao-3d-mapa" id="visao-3d-mapa"></div>
+    <p class="visao-3d-nota" id="visao-3d-nota"></p>
+  </section>
+
+  <div id="avisos" aria-live="polite"></div>
+
+  <script src="/api/config"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js" integrity="sha384-MtIdllebpZyms2pw9K3YJl8BEqrKNQCdSFAySjeglab6z2PkeFdF4Lb9cDsnxQuG" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+  <script src="js/comunicacao.js"></script>
+  <script src="js/arquivo-local.js"></script>
+  <script src="js/interface.js"></script>
+  <script src="js/versao.js"></script>
+  <script src="js/cores.js"></script>
+  <script src="js/icones.js"></script>
+  <script src="js/fotos.js"></script>
+  <script src="js/gps.js"></script>
+  <script src="js/trilha-local.js"></script>
+  <script src="js/fila-estado.js"></script>
+  <script src="js/rotas.js"></script>
+  <script src="js/coords.js"></script>
+  <script src="js/alpinequest.js"></script>
+  <script src="js/arquivos.js"></script>
+  <script src="js/cadastro.js"></script>
+  <script src="js/voz-operacao.js"></script>
+  <script src="js/ipo.js"></script>
+  <script src="js/ipo-form.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/relatorio-pdf.js"></script>
+  <script src="js/relatorio-previa.js"></script>
+  <script src="js/relatorio.js"></script>
+  <script src="js/mapa-rotulos.js"></script>
+  <script src="js/mapa-resumo.js"></script>
+  <script src="js/regua.js"></script>
+  <script src="js/pod.js"></script>
+  <script src="js/trilha-geo.js"></script>
+  <script src="js/agrupar-3d.js"></script>
+  <script src="js/fadiga.js"></script>
+  <script src="js/comando.js"></script>
+  <script src="js/ferramentas.js"></script>
+  <script src="js/busca-cenario.js"></script>
+  <script src="js/ajuda-pedidos.js"></script>
+  <script src="js/recursos-equipe.js"></script>
+  <script src="js/briefing.js"></script>
+  <script src="js/convites.js"></script>
+  <script src="js/acesso.js"></script>
+  <script src="js/sci-dados.js"></script>
+  <script src="js/sci-modo.js"></script>
+  <script src="js/relatos-revisao.js"></script>
+  <script src="js/binomio.js"></script>
+  <script src="js/k9-treino.js"></script>
+  <script src="js/k9-treino-tela.js"></script>
+  <script src="js/observacoes-campo.js"></script>
+  <script src="js/personalizar.js"></script>
+  <script src="js/perfil-funcoes.js"></script>
+  <script src="js/perfis-acesso.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/meteo-core.js"></script>
+  <script src="js/meteo-mapa.js"></script>
+  <script src="js/meteo.js"></script>
+</body>
+</html>
