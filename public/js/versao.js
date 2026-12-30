@@ -9,10 +9,17 @@
 (function (raiz) {
   'use strict';
 
-  var NUMERO = '1.28.0';
+  var NUMERO = '1.29.0';
   var DATA = '2026-12-30';
   // Mais recente primeiro. Textos curtos, para quem usa (não para quem programa).
   var NOVIDADES = [
+    { versao: '1.29.0', data: '2026-12-30', itens: [
+      'Visual novo a partir das telas de exemplo: fundo azul-marinho, cartões arredondados, ícones de contorno fino, azul nas ações e verde no que está acontecendo agora.',
+      'Painel da operação: o cabeçalho ficou limpo. Marcar ponto, Setor, Trilha, POA/POD e Ferramentas estão numa barra embaixo do mapa; Camadas, Dia, Tempo, Régua, Medir, Coordenada e Foto, numa coluna à esquerda. No celular, a barra do pé da tela continua igual.',
+      'Mensagem para todos e Grupos agora abrem em Ferramentas, assim como o modo Layout ("Personalizar layout"), que ganhou a área "Barra de baixo". Dá para pôr qualquer botão onde preferir.',
+      'Operações: um cartão por operação, com botão "Abrir painel" nas que estão em andamento. Usuários e participantes aparecem com as iniciais num círculo; no painel, a cor é a do grupo.',
+      'Dashboard: o nome da operação em andamento aparece no mapa do Paraná, e há um botão para voltar a ver o estado inteiro.',
+    ] },
     { versao: '1.28.0', data: '2026-12-30', itens: [
       'Visual de sala de operações: escuro em azul-ardósia, calmo para os olhos, com azul-claro na ação principal, verde no que está acontecendo e vermelho só em emergência. O painel volta a abrir no escuro; o tema claro continua em Ferramentas › Ajustes.',
       'Operações, Dashboard e Treinamento de cães saíram do cabeçalho: no computador ficam numa coluna à esquerda; no celular, numa barra embaixo, ao alcance do polegar.',

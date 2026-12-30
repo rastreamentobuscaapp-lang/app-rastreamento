@@ -1743,10 +1743,10 @@ zigue-zague com a pessoa parada. A versão atual junta as duas coisas:
 
 ### Organização do painel
 
-- **Identidade visual "Sala de operações"** (`public/css/identidade.css`, em todas as páginas): escuro em azul-ardósia, calmo;
-  azul-claro só na ação principal, verde no que está acontecendo, vermelho só em emergência; letra **Overpass** e pictogramas
-  próprios (fonte GBS Sinais, gerada por `ferramentas/gerar-sinais.py`; parte dos desenhos vem do Maki e do Temaki, de domínio
-  público, CC0). Painel e participante abrem no tema escuro; o claro é opção nas duas telas.
+- **Identidade visual "Central"** (`public/css/identidade.css`, em todas as páginas): fundo azul-marinho escuro, cartões arredondados em
+  ardósia, azul-céu na ação principal, verde no que está acontecendo, vermelho só em emergência; letra **Inter** (OFL) e ícones de contorno
+  do **Lucide** (ISC), reunidos na fonte `gbs-sinais.woff2` por `ferramentas/gerar-sinais.py`. No painel, as ações de planejar a busca
+  ficam numa barra embaixo do mapa e as de ver e medir, numa coluna à esquerda. O tema claro continua em Ferramentas › Ajustes.
 - **Navegação da gestão**: Operações, Dashboard e Treinamento de cães numa coluna à esquerda (no celular, barra embaixo).
   No painel da operação, no celular, as ferramentas do cabeçalho ficam numa barra embaixo.
 - A barra superior tem só **Mensagens** e **Ferramentas** (☰).

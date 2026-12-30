@@ -361,6 +361,7 @@
     $('btn-equipe').addEventListener('click', abrirEquipe);
     // Menu de ferramentas
     $('btn-ferramentas').addEventListener('click', function () { alternarMenu(); });
+    $('btn-ferramentas-baixo').addEventListener('click', function () { if (!(window.Personalizar && window.Personalizar.ativo())) alternarMenu(); });
     $('menu-fechar').addEventListener('click', function () { fecharMenu(true); });
     $('menu-ferramentas').addEventListener('click', function (ev) {
       // Fecha só ao escolher uma AÇÃO (na captura: antes de a ação desabilitar o botão).
@@ -370,7 +371,7 @@
       if (item && !item.disabled && ehAcaoDoMenu(item)) fecharMenu(false);
     }, true);
     document.addEventListener('pointerdown', function (ev) {
-      if (!$('menu-ferramentas').hidden && !$('ferramentas').contains(ev.target)) fecharMenu(false);
+      if (!$('menu-ferramentas').hidden && !$('ferramentas').contains(ev.target) && !$('btn-ferramentas-baixo').contains(ev.target)) fecharMenu(false);
     });
     iniciarGruposMenu();
     // Painel "Camadas" sobre o mapa: tipo de mapa, 2D/3D e camadas operacionais
@@ -1076,7 +1077,10 @@
       if (podeRetomar(op)) funcoes.push({ texto: '↺ Retomar operação', acao: function () { retomarOperacao(op); } });
       if (podeArquivar(op)) funcoes.push({ texto: 'Arquivar agora (liberar espaço)', acao: function () { arquivarOperacao(op); } });
       if (podeExcluir(op)) funcoes.push({ texto: 'Excluir operação', perigo: true, acao: function () { excluirOperacao(op); } });
-      var acoes = UI.el('div', { classe: 'op-acoes' }, funcoes.length ? [menuLinha(funcoes)] : []);
+      var acoes = UI.el('div', { classe: 'op-acoes' }, [
+        aberta ? UI.el('button', { classe: 'btn op-abrir', type: 'button', onclick: function () { abrirOperacao(op); } }, ['Abrir painel', UI.el('span', { 'aria-hidden': 'true', texto: '›' })]) : null,
+        funcoes.length ? menuLinha(funcoes) : null,
+      ]);
       var deEquipe = est.usuario && op.responsavel_id !== est.usuario.id
         ? UI.el('span', { classe: 'selo selo-responsavel', title: 'Você foi adicionado como responsável', texto: 'Equipe' }) : null;
       var seloIncompleto = incompleta ? UI.el('span', { classe: 'selo selo-alerta', title: 'Falta tipo e/ou data e hora do acionamento', texto: 'Cadastro incompleto' }) : null;
@@ -1088,8 +1092,8 @@
         ]),
         UI.el('div', { classe: 'op-info' }, [
           UI.el('strong', null, [op.codigo + ' ', selo, deEquipe ? ' ' : null, deEquipe, seloIncompleto ? ' ' : null, seloIncompleto]),
-          UI.el('span', { texto: [window.Cadastro.textoTipo(op), op.local_endereco || ''].filter(Boolean).join(' · ') }),
-          UI.el('span', { classe: 'op-quando', texto: aberta ? 'Ativa desde ' + C.hora(op.criada_em, false)
+          UI.el('span', { classe: 'op-onde' }, [UI.el('i', { 'aria-hidden': 'true', texto: '📍' }), [window.Cadastro.textoTipo(op), op.local_endereco || ''].filter(Boolean).join(' · ')]),
+          UI.el('span', { classe: 'op-quando' + (aberta ? ' pilula-viva' : ''), texto: aberta ? 'Ativa desde ' + C.hora(op.criada_em, false)
             : 'Encerrada em ' + C.hora(op.encerrada_em, false) + (op.dados_apagados_em ? ' · dados apagados (regra antiga)' : '') }),
           admin && op.responsavel_id !== est.usuario.id ? UI.el('span', { classe: 'muted', texto: 'Criada por ' + (nomes[op.responsavel_id] || 'outro responsável') }) : null,
         ]),
@@ -2237,7 +2241,7 @@
     // a bússola do canto mostra o norte e, tocada, volta o mapa para o norte para cima.
     if (typeof mapa.setBearing === 'function') {
       var Girar = L.Control.extend({
-        options: { position: 'topleft' },
+        options: { position: 'bottomright' },
         onAdd: function () {
           var div = L.DomUtil.create('div', 'leaflet-bar controle-girar');
           [['↺', 'Girar o mapa para a esquerda (15°). Também: Ctrl + arrastar o mapa, ou dois dedos na tela', -15], ['↻', 'Girar o mapa para a direita (15°). Também: Ctrl + arrastar o mapa, ou dois dedos na tela', 15]].forEach(function (d) {
@@ -3533,6 +3537,17 @@
       '" style="--cor-grupo:' + cor + ';background:' + cor + '"><span>' + TIPOS[t].letra + '</span></div>';
   }
 
+  // Lista: iniciais num círculo com a mesma cor do marcador no mapa (a do grupo; sem grupo, a do tipo)
+  function htmlAvatar(p) {
+    var g = grupoDoParticipante(p), m = g && /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(g.cor || ''), estilo = '';
+    if (m) {
+      var lin = [1, 2, 3].map(function (i) { var c = parseInt(m[i], 16) / 255; return c <= 0.04 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+      var lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      estilo = ' style="--cor-av:' + m[0] + ';--letra-av:' + (lum > 0.18 ? '#0b1120' : '#fff') + '"';
+    }
+    return '<span class="avatar avatar-tipo-' + tipoDe(p.dados) + '"' + estilo + '>' + C.esc(iniciais(nomeExibido(p))) + '</span>';
+  }
+
   function htmlSeloTipo(d) {
     var t = TIPOS[tipoDe(d)];
     return '<span class="selo ' + t.selo + '">' + t.rotulo + '</span>';
@@ -4542,7 +4557,7 @@
     var grupos = gruposDe(p.id);
     var gpsRuim = d.rastreando && ['sem_sinal', 'negado', 'indisponivel'].indexOf(d.gps_estado) !== -1;
 
-    var htmlSimb = '<div class="' + (posicaoAntiga(p) ? 'antigo' : '') + '">' + htmlSimbolo(p) + '</div>';
+    var htmlSimb = '<div class="' + (posicaoAntiga(p) ? 'antigo' : '') + '">' + htmlAvatar(p) + '</div>';
     if (partes.simbolo.innerHTML !== htmlSimb) partes.simbolo.innerHTML = htmlSimb;
 
     // Avisos só quando existem (ícone curto; a descrição completa vai no title e na ficha)
@@ -12137,6 +12152,17 @@
     });
   }
 
+  // "Soldado Fontana" → SF; a cor vem do nome (sempre a mesma para a mesma pessoa)
+  function iniciais(nome) {
+    var p = String(nome || '?').trim().split(/\s+/).filter(function (x) { return /^[\p{L}\d]/u.test(x) && !/^(de|da|do|das|dos|e)$/i.test(x); });
+    return ((p[0] || '?').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();
+  }
+  function corAvatar(nome) {
+    var n = 0;
+    String(nome || '').split('').forEach(function (c) { n = (n * 31 + c.charCodeAt(0)) % 9973; });
+    return n % 6;
+  }
+
   function desenharResponsaveis() {
     var ul = $('lista-resp');
     var todos = est.listaResp || [];
@@ -12163,12 +12189,13 @@
       }
       var acoes = UI.el('div', { classe: 'op-acoes' }, [menuLinha(funcoes)]);
       var li = UI.el('li', { classe: (r.ativo ? '' : 'inativo ') + 'clicavel', tabindex: '0' }, [
+        UI.el('span', { classe: 'avatar avatar-' + corAvatar(r.nome), 'aria-hidden': 'true', texto: iniciais(r.nome) }),
         UI.el('div', { classe: 'op-info' }, [
           UI.el('strong', null, [
             r.nome + ' ',
             r.admin ? UI.el('span', { classe: 'selo selo-responsavel', texto: 'Administrador' }) : null,
             r.ativo ? null : UI.el('span', { classe: 'selo selo-perigo', texto: 'Desativado' }),
-            r.eu ? UI.el('span', { classe: 'selo selo-neutro', texto: 'Você' }) : null,
+            r.eu ? UI.el('span', { classe: 'selo selo-voce', texto: 'Você' }) : null,
             !r.admin && (r.perfil_id || (r.perfil_funcoes && r.perfil_funcoes !== 'completo')) && window.PerfilFuncoes
               ? UI.el('span', { classe: 'selo selo-neutro', title: 'Funções visíveis no painel', texto: 'Vê: ' + window.PerfilFuncoes.nomePerfil(r) }) : null,
           ]),

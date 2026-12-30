@@ -5,6 +5,7 @@
  *   - "topo"          cabeçalho (#acoes-topo);
  *   - "participantes" barra da coluna de participantes (#acoes-participantes);
  *   - "mapa"          barra do mapa (#acoes-mapa, dentro de #barra-mapa, encostada num dos lados do mapa);
+ *   - "baixo"         barra de baixo, no meio do mapa (#acoes-baixo, dentro de #barra-baixo; 1.29.0);
  *   - fora de todas = só em Ferramentas.
  * Painéis: a lista de participantes muda de lado (esquerda/direita) e de largura (#lateral-redim); a barra do mapa
  * muda de lado e de altura; o painel de grupos vai para qualquer canto do mapa.
@@ -38,18 +39,20 @@
     'menu-missoes', 'menu-binomio', 'menu-drone-agua', 'menu-acesso', 'menu-perm-militar', 'btn-equipe', 'menu-borracha-gps', 'menu-ir-coord', 'menu-medir',
     'menu-importar', 'menu-exportar', 'menu-link-comando', 'menu-briefing', 'menu-dados-op', 'menu-diario', 'menu-relatorio', 'menu-diag-gps'];
   var TODOS = NO_TOPO.concat(NO_MAPA, DO_MENU);
-  var ZONAS = ['topo', 'participantes', 'mapa'];
-  var NOME_ZONA = { topo: 'Cabeçalho', participantes: 'Participantes', mapa: 'Barra do mapa', ferramentas: 'Só em Ferramentas' };
-  var ID_ZONA = { topo: 'acoes-topo', participantes: 'acoes-participantes', mapa: 'acoes-mapa' };
+  var ZONAS = ['topo', 'baixo', 'mapa', 'participantes'];
+  var NOME_ZONA = { topo: 'Cabeçalho', participantes: 'Participantes', mapa: 'Barra do mapa', baixo: 'Barra de baixo', ferramentas: 'Só em Ferramentas' };
+  var ID_ZONA = { topo: 'acoes-topo', participantes: 'acoes-participantes', mapa: 'acoes-mapa', baixo: 'acoes-baixo' };
 
   // Layout padrão: cada coisa perto de onde é usada.
-  //   cabeçalho = planejar e registrar a busca; participantes = falar com as pessoas e chamar mais gente;
-  //   barra do mapa = ver e medir o mapa.
+  //   barra de baixo = planejar a busca; barra do mapa = ver, medir e registrar no mapa;
+  //   participantes = chamar e falar com as pessoas; o cabeçalho fica quase vazio.
   var PADRAO = {
-    topo: ['menu-ponto', 'menu-setor', 'menu-trilha', 'btn-registrar-foto', 'menu-cenario', 'menu-dashboard'],
-    participantes: ['btn-convite', 'btn-mensagens', 'menu-msg-varios', 'menu-grupos'],
-    mapa: ['btn-camadas', 'btn-filtro-mapa', 'opt-meteo', 'btn-regua', 'menu-medir', 'menu-ir-coord'],
+    topo: ['menu-dashboard'],
+    baixo: ['menu-ponto', 'menu-setor', 'menu-trilha', 'menu-cenario'],
+    participantes: ['btn-convite', 'btn-mensagens'],
+    mapa: ['btn-camadas', 'btn-filtro-mapa', 'opt-meteo', 'btn-regua', 'menu-medir', 'menu-ir-coord', 'btn-registrar-foto'],
   };
+  function celular() { return document.body.classList.contains('gaveta'); }
   var LARG = { min: 240, max: 640, padrao: null };
 
   function ehTopo(id) { return NO_TOPO.indexOf(id) !== -1; }
@@ -60,6 +63,12 @@
     var l = ap.layout();
     var z = copiarZonas(l.zonas || PADRAO);
     ZONAS.forEach(function (k) { z[k] = z[k].filter(function (id) { return TODOS.indexOf(id) !== -1; }); });
+    // Celular: não há barras sobre o mapa. O cabeçalho (que ali é a barra do pé da tela) recebe a barra de baixo e a Foto.
+    if (celular()) {
+      z.topo = z.baixo.concat(z.mapa.filter(function (id) { return id === 'btn-registrar-foto'; }), z.topo);
+      z.mapa = z.mapa.filter(function (id) { return id !== 'btn-registrar-foto'; });
+      z.baixo = [];
+    }
     return z;
   }
   function zonaDe(id, z) {
@@ -230,6 +239,11 @@
       var cont = $(ID_ZONA[k]);
       if (cont) cont.classList.toggle('zona-vazia', !cont.querySelector('.btn-acao-topo:not(.fora-do-topo)'));
     });
+    var bb = $('barra-baixo');
+    if (bb) {
+      var mf = $('btn-ferramentas-baixo');
+      if (mf) $('acoes-baixo').appendChild(mf);   // Ferramentas fecha a barra
+    }
     aplicarLateral();
     aplicarBarra();
     var ctl = window.Painel && window.Painel.controleGrupos && window.Painel.controleGrupos();
@@ -286,14 +300,20 @@
     var l = ap.layout();
     var alto = mapa.clientHeight || corpo.clientHeight;
     var topoMin = 10;
+    // à esquerda, a barra continua a coluna do zoom: começa logo abaixo dele
+    var zoom = mapa.querySelector('.leaflet-top.leaflet-left');
+    if (l.barraMapa.lado === 'esquerda' && zoom) {
+      cada(zoom.querySelectorAll('.leaflet-bar'), function (c) { if (c.offsetParent) topoMin = Math.max(topoMin, Math.round(c.getBoundingClientRect().bottom - mapa.getBoundingClientRect().top) + 8); });
+    }
     // botão "Participantes" (lista escondida) no mesmo lado: a barra começa abaixo dele
     var reabrir = $('btn-mostrar-lateral');
     if (reabrir && !reabrir.hidden && reabrir.offsetParent && (l.barraMapa.lado === 'direita') === !document.body.classList.contains('lateral-esquerda')) topoMin = reabrir.offsetTop + reabrir.offsetHeight + 8;
     // no modo Layout, o quadro cobre a parte de baixo: a barra fica acima dele
+    if (ativo && quadro) corpo.style.setProperty('--alt-quadro', Math.max(0, Math.round(mapa.getBoundingClientRect().bottom - quadro.getBoundingClientRect().top)) + 'px');
     if (ativo && quadro) alto = Math.max(topoMin + 90, Math.min(alto, quadro.getBoundingClientRect().top - mapa.getBoundingClientRect().top - 6));
     var livre = Math.max(0, alto - b.offsetHeight - topoMin - 10);
     b.style.top = Math.round(topoMin + livre * l.barraMapa.y) + 'px';
-    b.style.maxHeight = Math.max(80, alto - topoMin - 10) + 'px';
+    b.style.maxHeight = Math.max(80, alto - topoMin - (l.barraMapa.lado === 'esquerda' ? 66 : 10)) + 'px';   // à esquerda, a escala e a Legenda ficam embaixo
     corpo.style.setProperty('--barra-mapa-larg', (b.classList.contains('barra-vazia') ? 0 : b.offsetWidth) + 'px');
   }
 
@@ -491,7 +511,7 @@
       el('button', { classe: 'btn btn-pequeno btn-primario', type: 'button', id: 'pers-concluir', texto: 'Concluir', onclick: concluir }),
     ]));
     quadro.appendChild(el('div', { classe: 'pers-areas' }, ZONAS.map(function (k) {
-      return el('div', { classe: 'pers-area' }, [el('span', { classe: 'pers-rotulo', texto: NOME_ZONA[k] }), lista(k, z[k])]);
+      return celular() && (k === 'mapa' || k === 'baixo') ? null : el('div', { classe: 'pers-area' }, [el('span', { classe: 'pers-rotulo', texto: NOME_ZONA[k] }), lista(k, z[k])]);
     }).concat([el('div', { classe: 'pers-area pers-area-menu' }, [el('span', { classe: 'pers-rotulo', texto: NOME_ZONA.ferramentas }), lista('ferramentas', fora)])])));
     quadro.appendChild(el('div', { classe: 'pers-opcoes' }, [
       seg('Lista de participantes', { esquerda: 'À esquerda', direita: 'À direita' }, l.lateralLado, function (k) { ap.definirLayout(function (x) { x.lateralLado = k; }); }),
@@ -508,7 +528,7 @@
     var velho = document.querySelector('.pers-escolha');
     if (velho) velho.remove();
     var k = zonaDe(id);
-    var caixa = el('div', { classe: 'pers-escolha', role: 'menu', 'aria-label': 'Mover para' }, ZONAS.concat(['ferramentas']).map(function (z) {
+    var caixa = el('div', { classe: 'pers-escolha', role: 'menu', 'aria-label': 'Mover para' }, ZONAS.filter(function (z) { return !celular() || (z !== 'mapa' && z !== 'baixo'); }).concat(['ferramentas']).map(function (z) {
       var atual = (k || 'ferramentas') === z;
       return el('button', { classe: 'pers-escolha-item' + (atual ? ' atual' : ''), type: 'button', role: 'menuitemradio', 'aria-checked': String(atual), texto: NOME_ZONA[z],
         onclick: function () { caixa.remove(); if (!atual) mover(id, z === 'ferramentas' ? null : z); focarDepois(id, true); } });
@@ -680,7 +700,7 @@
       if (e.type === 'pointercancel' || !guias.getAttribute('data-lado')) { posicionarBarra(); return; }
       // encaixe: no lado mais perto; a altura em degraus de 2% (fica alinhada e nunca sai do mapa)
       var yy = Math.round(Math.max(0, Math.min(1, y)) * 50) / 50;
-      ap.definirLayout(function (l) { l.barraMapa = { lado: lado, y: yy }; });
+      ap.definirLayout(function (l) { l.barraMapa = { v: 3, lado: lado, y: yy }; });
     }
     document.addEventListener('pointermove', mov, { passive: false });
     document.addEventListener('pointerup', sol);
@@ -821,7 +841,7 @@
     var b = document.body.classList, a = ['gaveta', 'lateral-oculta', 'lateral-esquerda', 'modo-publico'].map(function (k) { return b.contains(k) ? 1 : 0; }).join('');
     if (a === assinatura) return;
     assinatura = a;
-    clearTimeout(tTela); tTela = setTimeout(function () { aplicarLateral(); aplicarBarra(); }, 80);
+    clearTimeout(tTela); tTela = setTimeout(aplicar, 80);
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   ap.aoMudar(aplicar);

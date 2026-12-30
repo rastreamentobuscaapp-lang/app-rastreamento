@@ -200,7 +200,7 @@
       el('div', { classe: 'dash-kpi-texto' }, [
         el('span', { classe: 'dash-kpi-rotulo', texto: rotulo }),
         el('strong', { classe: 'dash-kpi-valor' }, [valor]),
-        detalhe ? el('small', { classe: 'dash-kpi-detalhe', texto: detalhe }) : null,
+        detalhe ? el('small', { classe: 'dash-kpi-detalhe' + (/^acontecendo/.test(detalhe) ? ' pilula-viva' : ''), texto: detalhe }) : null,
       ]),
       aoClicar ? el('span', { classe: 'dash-kpi-seta', 'aria-hidden': 'true', texto: '›' }) : null,
     ]), aoClicar, 'Ver detalhes: ' + rotulo);
@@ -393,7 +393,7 @@
           el('strong', { texto: o.codigo || 'Operação' }),
           el('span', { classe: 'dash-agora-onde', texto: [TIPOS[o.tipo || 'sem_tipo'] || o.tipo, o.local_endereco].filter(Boolean).join(' · ') }),
           el('span', { classe: 'dash-agora-tempo', texto: isNaN(ini) ? '' : 'há ' + tempoCorrido(Date.now() - ini) }),
-          el('span', { classe: 'dash-agora-abrir', texto: 'Abrir painel ›' }),
+          el('span', { classe: 'dash-agora-abrir btn' }, ['Abrir painel', el('span', { 'aria-hidden': 'true', texto: '›' })]),
         ])]);
       })),
       abertas.length > 6 ? el('p', { classe: 'muted', texto: 'Mais ' + (abertas.length - 6) + ' na aba Operações.' }) : null,
@@ -422,7 +422,7 @@
     var topo = el('header', { classe: 'dash-topo' }, [
       el('h2', { texto: 'Dashboard' }),
       el('div', { classe: 'dash-acoes' }, [
-        janelaPropria() ? null : el('button', { classe: 'btn btn-pequeno', type: 'button', id: 'dash-nova-janela', texto: '↗ Abrir em outra janela',
+        janelaPropria() ? null : el('button', { classe: 'btn btn-pequeno', type: 'button', id: 'dash-nova-janela', texto: '↗  Abrir em outra janela',
           title: 'Abre só o dashboard numa janela própria (ou outro monitor)',
           onclick: function () { abrirJanelaDashboard(''); } }),
       ]),
@@ -430,17 +430,17 @@
 
     var nota = 'Toque numa operação para abri-la.';
     var kpis = el('div', { classe: 'dash-kpis' }, [
-      kpi('◉', 'Em andamento', String(ops.abertas), ops.abertas ? 'acontecendo agora' : 'nenhuma agora', 'verde', function () {
+      kpi('⌁', 'Em andamento', String(ops.abertas), ops.abertas ? 'acontecendo agora' : 'nenhuma agora', 'verde', function () {
         abrirDetalhe({ titulo: 'Operações abertas', subtitulo: 'Em andamento agora.',
           lista: listaOperacoes(function (o) { return !o.encerrada_em; }), vazio: 'Nenhuma operação aberta.', nota: nota });
       }),
-      kpi('⌖', 'Com vítima localizada', valorOu(comLocalizacao), comLocalizacao == null ? 'poucos casos' : percentual(comLocalizacao, ops.total) + ' das operações', 'roxo',
+      kpi('◎', 'Com vítima localizada', valorOu(comLocalizacao), comLocalizacao == null ? 'poucos casos' : percentual(comLocalizacao, ops.total) + ' das operações', 'roxo',
         function () { detalheLocalizadas(d); }),
       kpi('✓', 'Encerradas', String(ops.encerradas), 'com registro final', 'azul', function () {
         abrirDetalhe({ titulo: 'Operações encerradas', lista: listaOperacoes(function (o) { return Boolean(o.encerrada_em); }),
           vazio: 'Nenhuma operação encerrada.', nota: nota });
       }),
-      kpi('▦', 'Total', String(ops.total), ops.total ? 'operações que você acessa' : 'nenhuma ainda', 'ambar', function () {
+      kpi('📁', 'Total', String(ops.total), ops.total ? 'operações que você acessa' : 'nenhuma ainda', 'ambar', function () {
         abrirDetalhe({ titulo: 'Todas as operações', subtitulo: ops.total + ' no seu acesso, da mais nova para a mais antiga.',
           lista: listaOperacoes(function () { return true; }), vazio: 'Nenhuma operação ainda.', nota: nota });
       }),
@@ -984,7 +984,7 @@
       : loc ? (CONDICOES[loc.condicao] || loc.condicao) + ' · ' + hora(Date.parse(loc.em)) : 'ainda não localizada';
     var comGente = e && e.atividade ? e.atividade.baldes.filter(function (b) { return b.pessoas; }).length * e.atividade.passo : null;
     var kpis = el('div', { classe: 'dash-kpis dash-kpis-6' }, [
-      kpi('◷', 'Duração', duracao((fim || agora) - inicio) || '—', inicio ? (encerrada ? 'encerrada ' + diaMes(fim) + ' ' + hora(fim) : 'desde ' + diaMes(inicio) + ' ' + hora(inicio)) : 'início não informado', 'ambar',
+      kpi('⏱', 'Duração', duracao((fim || agora) - inicio) || '—', inicio ? (encerrada ? 'encerrada ' + diaMes(fim) + ' ' + hora(fim) : 'desde ' + diaMes(inicio) + ' ' + hora(inicio)) : 'início não informado', 'ambar',
         function () {
           abrirDetalhe({ titulo: 'Duração', medidas: [
             ['Início das operações', inicio ? diaMes(inicio) + ' ' + hora(inicio) : 'não informado'],
@@ -993,23 +993,23 @@
             ['Tempo com alguém em campo', comGente != null ? '≈ ' + duracao(comGente) : '—'],
           ], nota: 'Tempo com alguém em campo: soma dos intervalos em que pelo menos uma pessoa enviou posição.' });
         }),
-      kpi('◉', 'Efetivo', e ? String(e.efetivo) : '—', e ? (encerrada ? e.porTipo.militar + ' mil. · ' + e.porTipo.civil + ' civis' : e.emCampo + ' em campo agora') : null, 'verde',
+      kpi('👥', 'Efetivo', e ? String(e.efetivo) : '—', e ? (encerrada ? e.porTipo.militar + ' mil. · ' + e.porTipo.civil + ' civis' : e.emCampo + ' em campo agora') : null, 'verde',
         e ? function () {
           detalhePessoas('Efetivo', e.porTipo.militar + ' militares · ' + e.porTipo.civil + ' civis · ' + e.porTipo.responsavel + ' responsáveis com trilha',
             e.pessoas.slice().sort(function (a, b) { return (b.emCampo - a.emCampo) || porNome(a, b); }));
         } : null),
-      kpi('↝', 'Terreno percorrido', e ? num(e.km, 1) + ' km' : '—', e ? 'soma por pessoa ' + num(e.kmSoma, 1) + ' km' : null, 'azul',
+      kpi('〰', 'Terreno percorrido', e ? num(e.km, 1) + ' km' : '—', e ? 'soma por pessoa ' + num(e.kmSoma, 1) + ' km' : null, 'azul',
         e ? function () { detalhePessoas('Percorrido por pessoa', num(e.km, 1) + ' km de terreno diferente (cada trecho de chão conta uma vez, mesmo com várias pessoas ou várias passagens). Somando o de cada pessoa: ' + num(e.kmSoma, 1) + ' km.', e.pessoas.slice().sort(function (a, b) { return b.km - a.km; }), function (p) { return num(p.km, 1) + ' km'; }); } : null),
       fadiga ? kpi('☕', 'Fadiga (vermelho)', String(fadiga.contagem.vermelho), fadiga.contagem.amarelo + ' amarelo · ' + fadiga.contagem.verde + ' verde',
         fadiga.contagem.vermelho ? 'vermelho' : fadiga.contagem.amarelo ? 'ambar' : 'verde', fadiga.pessoas.length ? function () { detalheFadiga(); } : null) : null,
-      kpi('▦', 'Setores', e ? String(e.setores.length) : '—', e && e.coberturaMedia != null ? pct(e.coberturaMedia) + ' coberto' : 'nenhum desenhado', 'ambar',
+      kpi('⬠', 'Setores', e ? String(e.setores.length) : '—', e && e.coberturaMedia != null ? pct(e.coberturaMedia) + ' coberto' : 'nenhum desenhado', 'ambar',
         e && e.setores.length ? function () {
           abrirDetalhe({ titulo: 'Setores', subtitulo: 'Do menos para o mais coberto.', lista: e.setores.map(function (st) {
             return { titulo: st.nome || 'Setor', meta: st.ultimaPassagem ? 'última passagem ' + haQuanto(st.ultimaPassagem, agora) : 'ninguém passou',
               valor: st.cobertura == null ? '—' : pct(st.cobertura), aoClicar: function () { detalheSetor(st); } };
           }) });
         } : null),
-      kpi('⌖', vitimas && vitimas.length > 1 ? 'Localizadas' : 'Localizada', vitimaValor, vitimaDet, 'roxo', detalheVitima),
+      kpi('◎', vitimas && vitimas.length > 1 ? 'Localizadas' : 'Localizada', vitimaValor, vitimaDet, 'roxo', detalheVitima),
     ]);
 
     // Equipe agora: quem está enviando posição, quem parou de enviar (do que está há mais tempo sem sinal) e quem nunca enviou.
@@ -1313,7 +1313,7 @@
     return L.divIcon({
       className: 'dash-mk-wrap',
       // só a cor diz a situação (verde ativa, vermelha encerrada); o tipo fica no popup e na dica
-      html: '<span class="dash-mk dash-mk-' + st + '" style="--cor:' + STATUS_OP[st].cor + '" title="' + C.esc(STATUS_OP[st].rotulo + ' · ' + TIPOS[tp]) + '"></span>',
+      html: '<span class="dash-mk dash-mk-' + st + '" style="--cor:' + STATUS_OP[st].cor + '" title="' + C.esc(STATUS_OP[st].rotulo + ' · ' + TIPOS[tp]) + '"></span>' + (st === 'ativa' ? '<span class="dash-mk-nome">' + C.esc(o.codigo || 'Operação') + '</span>' : ''),
       iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10],
     });
   }
@@ -1390,9 +1390,9 @@
       return L.polygon(x.aneis, { renderer: tela, color: '#94a3b8', weight: 0.6, opacity: 0.55, fill: false, interactive: false });
     }));
     L.layerGroup(d.regioes.map(function (r) {
-      return L.polygon(r.aneis, { renderer: tela, color: '#7fa8c2', weight: 1.4, opacity: 0.75, dashArray: '5 5', fill: false, interactive: false });
+      return L.polygon(r.aneis, { renderer: tela, color: '#8cc4ea', weight: 1.4, opacity: 0.75, dashArray: '5 5', fill: false, interactive: false });
     })).addTo(m.mapa);
-    L.polygon(d.estado, { renderer: tela, color: '#7fa8c2', weight: 2.6, opacity: 0.95, fillColor: '#7fa8c2', fillOpacity: 0.04, interactive: false }).addTo(m.mapa);
+    L.polygon(d.estado, { renderer: tela, color: '#8cc4ea', weight: 2.6, opacity: 0.95, fillColor: '#8cc4ea', fillOpacity: 0.04, interactive: false }).addTo(m.mapa);
     var rotulos = L.layerGroup(d.regioes.map(function (r) {
       return L.marker(r.centro, { pane: 'rotulosRegiao', interactive: false, keyboard: false, icon: L.divIcon({ className: 'dash-rotulo-regiao', html: '<span>' + C.esc(r.nome) + '</span>', iconSize: null }) });
     }));
@@ -1464,11 +1464,19 @@
   function iniciarMapa(caixa, no) {
     if (!raiz.L || !document.body.contains(no)) return;
     pararMapa();
-    var mapa = L.map(no, { zoomSnap: 0.5, minZoom: 5, maxZoom: 18, scrollWheelZoom: false, maxBounds: L.latLngBounds(LIMITES_PR).pad(0.9), worldCopyJump: false });
+    var mapa = L.map(no, { rotateControl: false, zoomSnap: 0.5, minZoom: 5, maxZoom: 18, scrollWheelZoom: false, maxBounds: L.latLngBounds(LIMITES_PR).pad(0.9), worldCopyJump: false });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · limites: IBGE',
     }).addTo(mapa);
     mapa.fitBounds(LIMITES_PR, { padding: [8, 8] });
+    var Centrar = L.Control.extend({ options: { position: 'topleft' }, onAdd: function () {
+      var b = el('a', { href: '#', role: 'button', title: 'Ver o Paraná inteiro', 'aria-label': 'Ver o Paraná inteiro', texto: '✛' });
+      var div = el('div', { classe: 'leaflet-bar dash-centrar' }, [b]);
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.on(b, 'click', function (e) { L.DomEvent.preventDefault(e); mapa.fitBounds(LIMITES_PR, { padding: [8, 8] }); });
+      return div;
+    } });
+    new Centrar().addTo(mapa);
     // rolar a página não dá zoom sem querer: a roda só vale depois de tocar no mapa
     mapa.on('click focus', function () { mapa.scrollWheelZoom.enable(); });
     mapa.on('mouseout blur', function () { mapa.scrollWheelZoom.disable(); });

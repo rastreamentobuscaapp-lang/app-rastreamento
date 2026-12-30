@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#131c24">
+  <meta name="theme-color" content="#1a2535">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="gbs-versao" content="1.28.0">
+  <meta name="gbs-versao" content="1.29.0">
   <title>Rastreamento GBS — Comando</title>
   <link rel="icon" type="image/png" sizes="256x256" href="img/icone-gbs.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -129,7 +129,7 @@
     <!-- Telas de gestão: coluna à esquerda no computador, barra embaixo (ao alcance do polegar) no celular -->
     <nav class="nav-gestao" aria-label="Telas">
       <div class="vistas" role="tablist" aria-label="O que mostrar">
-        <button class="vista-botao" type="button" role="tab" id="vista-btn-lista" data-vista="lista" aria-selected="false"><span class="nav-ico" aria-hidden="true">⚑</span>Operações</button>
+        <button class="vista-botao" type="button" role="tab" id="vista-btn-lista" data-vista="lista" aria-selected="false"><span class="nav-ico" aria-hidden="true">📍</span>Operações</button>
         <button class="vista-botao" type="button" role="tab" id="vista-btn-dashboard" data-vista="dashboard" aria-selected="true"><span class="nav-ico" aria-hidden="true">◍</span>Dashboard</button>
       </div>
       <button class="nav-item" type="button" id="btn-treino-caes" aria-label="Treinamento de cães" title="Treinamento de cães: cães, condutores, binômios, diário de treino, fases, locais, agenda, exames e formação. Não depende de operação."><span class="nav-ico" aria-hidden="true">🐕</span><span class="nav-longo">Treinamento de cães</span><span class="nav-curto">Cães</span></button>
@@ -168,7 +168,7 @@
   <!-- Administração dos responsáveis (somente administradores) -->
   <section id="tela-responsaveis" hidden>
     <header class="barra-topo">
-      <a class="btn btn-barra btn-pequeno" href="#" title="Voltar para as operações" aria-label="Voltar para as operações">◀</a>
+      <a class="btn btn-barra btn-pequeno" href="#" title="Voltar para as operações" aria-label="Voltar para as operações">⬅</a>
       <div class="marca">
         <span class="marca-gbs" aria-hidden="true">GBS</span>
         <div><h1>Usuários</h1><small>Cadastro, perfis e permissões</small></div>
@@ -233,7 +233,7 @@
 
       <div class="cartao secao">
         <div class="ops-topo">
-          <h2>Usuários cadastrados</h2>
+          <div><h2>Usuários cadastrados</h2><p class="muted contagem" id="resp-contagem" aria-live="polite"></p></div>
           <!-- o cadastro abre num modal (comando.js: abrirCadastroResponsavel) -->
           <button class="btn btn-primario" type="button" id="btn-novo-resp">+ Cadastrar usuário</button>
         </div>
@@ -247,7 +247,6 @@
           </select>
           <button class="btn btn-pequeno" type="button" id="resp-limpar">Limpar</button>
         </div>
-        <p class="muted contagem" id="resp-contagem" aria-live="polite"></p>
         <ul class="lista-resp" id="lista-resp"></ul>
         <p class="muted" id="resp-vazio" hidden></p>
       </div>
@@ -259,7 +258,7 @@
   <section id="tela-painel" hidden>
     <div class="painel-carregando" id="painel-carregando" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="painel-carregando-txt">Carregando a operação…</span></div>
     <header class="barra-topo painel-topo">
-      <button class="btn btn-barra btn-pequeno" type="button" id="btn-voltar" title="Voltar para as operações" aria-label="Voltar para as operações">◀</button>
+      <button class="btn btn-barra btn-pequeno" type="button" id="btn-voltar" title="Voltar para as operações" aria-label="Voltar para as operações">⬅</button>
       <div class="titulo-op">
         <strong id="op-codigo"></strong>
         <span id="op-sub"></span>
@@ -643,6 +642,13 @@
           <span aria-hidden="true"></span>
         </button>
         <div class="acoes-zona acoes-mapa" id="acoes-mapa" role="toolbar" aria-orientation="vertical" aria-label="Ferramentas do mapa" data-zona="mapa" data-zona-nome="Mapa"></div>
+      </div>
+
+      <!-- Barra de baixo: o que mais se usa para planejar a busca, no meio do mapa (js/personalizar.js); no celular, essas ações vão para o pé da tela -->
+      <div class="barra-baixo" id="barra-baixo">
+        <div class="acoes-zona acoes-baixo" id="acoes-baixo" role="toolbar" aria-label="Planejar a busca" data-zona="baixo" data-zona-nome="Barra de baixo">
+          <button class="btn btn-barra btn-pequeno btn-ferramentas-baixo" type="button" id="btn-ferramentas-baixo" aria-haspopup="true" aria-controls="menu-ferramentas" title="Todas as ferramentas da operação e do mapa"><span class="ico-acao" aria-hidden="true">🛠</span><span class="rotulo-acao">Ferramentas</span></button>
+        </div>
       </div>
 
       <!-- Largura da lista de participantes: arrastar a borda (ou setas do teclado) -->
