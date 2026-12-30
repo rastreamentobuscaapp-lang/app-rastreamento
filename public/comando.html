@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#06080a">
+  <meta name="theme-color" content="#0f4a3a">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="gbs-versao" content="1.26.0">
+  <meta name="gbs-versao" content="1.27.0">
   <title>Rastreamento GBS — Comando</title>
   <link rel="icon" type="image/png" sizes="256x256" href="img/icone-gbs.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -23,13 +23,21 @@
   </section>
 
   <!-- Login -->
-  <section id="tela-login" class="tela-centro" hidden>
+  <section id="tela-login" class="tela-centro tela-entrada" hidden>
+    <div class="entrada-carta">
+      <nav class="placa" aria-label="Outras entradas">
+        <strong>Rastreamento GBS</strong>
+        <p>Equipes, setores e trilhas da busca num mapa só.</p>
+        <a href="participante.html">Vou participar de uma busca <span aria-hidden="true">➜</span></a>
+        <a href="treino-caes.html">Treinamento de cães <span aria-hidden="true">➜</span></a>
+      </nav>
+    </div>
     <form id="form-login" class="cartao cartao-login" novalidate>
       <div class="marca">
-        <img class="marca-icone marca-logo" src="img/icone-gbs.png" alt="GBS" width="44" height="44">
+        <img class="marca-icone marca-logo" src="img/marca-gbs.svg" alt="GBS" width="44" height="44">
         <div>
           <h1>Comando</h1>
-          <small>Rastreamento GBS · Acesso restrito</small>
+          <small>Acesso dos responsáveis</small>
         </div>
       </div>
       <button class="versao-selo" type="button" data-versao></button>
@@ -41,7 +49,7 @@
         <label class="rotulo" for="login-senha">Senha</label>
         <input class="campo" id="login-senha" type="password" autocomplete="current-password" required>
       </div>
-      <button class="btn btn-primario btn-gigante" type="submit" id="btn-entrar">ENTRAR</button>
+      <button class="btn btn-primario btn-gigante" type="submit" id="btn-entrar">Entrar</button>
       <p class="erro-form" id="login-erro" role="alert" hidden></p>
       <p class="ajuda">Somente militares cadastrados como responsáveis podem acessar este painel.</p>
       <p class="ajuda ajuda-link">Ainda não tem acesso? <button class="link-botao" type="button" id="btn-solicitar-acesso">Pedir acesso</button></p>
@@ -101,9 +109,16 @@
   <section id="tela-operacoes" hidden>
     <header class="barra-topo">
       <div class="marca">
-        <img class="marca-icone marca-logo" src="img/icone-gbs.png" alt="GBS" width="44" height="44">
+        <img class="marca-icone marca-logo" src="img/marca-gbs.svg" alt="GBS" width="44" height="44">
         <div><h1>Operações de busca</h1><small id="usuario-nome"></small></div>
         <button class="versao-selo" type="button" data-versao></button>
+      </div>
+      <div class="nav-topo">
+      <div class="vistas" role="tablist" aria-label="O que mostrar">
+        <button class="vista-botao" type="button" role="tab" id="vista-btn-dashboard" data-vista="dashboard" aria-selected="true">Dashboard</button>
+        <button class="vista-botao" type="button" role="tab" id="vista-btn-lista" data-vista="lista" aria-selected="false">Operações</button>
+      </div>
+      <button class="btn btn-pequeno" type="button" id="btn-treino-caes" title="Aplicativo de treinamento de cães: cães, condutores, binômios, diário de treino, fases, locais, agenda, exames e formação. Não depende de operação.">Treinamento de cães</button>
       </div>
       <div class="barra-espaco"></div>
       <div class="menu-topo" id="menu-topo">
@@ -111,21 +126,14 @@
           <span aria-hidden="true">☰</span> Menu
         </button>
         <div class="menu-topo-lista" id="menu-topo-lista" role="menu" hidden>
-          <a class="menu-topo-item" role="menuitem" href="#responsaveis" id="btn-responsaveis" hidden><span aria-hidden="true">◎</span> Usuários</a>
-          <button class="menu-topo-item" type="button" role="menuitem" id="btn-minha-conta"><span aria-hidden="true">◉</span> Minha conta</button>
+          <a class="menu-topo-item" role="menuitem" href="#responsaveis" id="btn-responsaveis" hidden><span aria-hidden="true">👥</span> Usuários</a>
+          <button class="menu-topo-item" type="button" role="menuitem" id="btn-minha-conta"><span aria-hidden="true">👤</span> Minha conta</button>
           <button class="menu-topo-item menu-topo-versao" type="button" role="menuitem" data-versao>Versão</button>
           <button class="menu-topo-item menu-topo-sair" type="button" role="menuitem" data-acao="sair"><span aria-hidden="true">⏻</span> Sair</button>
         </div>
       </div>
     </header>
     <div class="conteudo">
-      <div class="vistas-linha">
-      <div class="vistas" role="tablist" aria-label="O que mostrar">
-        <button class="vista-botao" type="button" role="tab" id="vista-btn-dashboard" data-vista="dashboard" aria-selected="true">▦ Dashboard</button>
-        <button class="vista-botao" type="button" role="tab" id="vista-btn-lista" data-vista="lista" aria-selected="false">☰ Operações</button>
-      </div>
-      <button class="btn btn-pequeno" type="button" id="btn-treino-caes" title="Aplicativo de treinamento de cães: cães, condutores, binômios, diário de treino, fases, locais, agenda, exames e formação. Não depende de operação.">🐕‍🦺 Treinamento de cães</button>
-      </div>
       <section class="dash-caixa" id="vista-dashboard" aria-label="Dashboard">
         <div id="estudos-geral-corpo"></div>
       </section>
@@ -160,15 +168,15 @@
     <header class="barra-topo">
       <a class="btn btn-barra btn-pequeno" href="#" title="Voltar para as operações" aria-label="Voltar para as operações">◀</a>
       <div class="marca">
-        <img class="marca-icone marca-logo" src="img/icone-gbs.png" alt="GBS" width="44" height="44">
+        <img class="marca-icone marca-logo" src="img/marca-gbs.svg" alt="GBS" width="44" height="44">
         <div><h1>Usuários</h1><small>Cadastro, perfis e permissões</small></div>
       </div>
       <div class="barra-espaco"></div>
     </header>
     <div class="conteudo">
       <div class="vistas" role="tablist" aria-label="Usuários">
-        <button class="vista-botao" type="button" role="tab" id="cfg-btn-responsaveis" data-cfg="responsaveis" aria-selected="true">◎ Usuários</button>
-        <button class="vista-botao" type="button" role="tab" id="cfg-btn-perfis" data-cfg="perfis" aria-selected="false">⚿ Perfis e permissões</button>
+        <button class="vista-botao" type="button" role="tab" id="cfg-btn-responsaveis" data-cfg="responsaveis" aria-selected="true">Usuários</button>
+        <button class="vista-botao" type="button" role="tab" id="cfg-btn-perfis" data-cfg="perfis" aria-selected="false">Perfis e permissões</button>
       </div>
       <section class="cartao secao" id="cfg-perfis" aria-label="Perfis e permissões" hidden>
         <div id="perfis-corpo"></div>
@@ -263,7 +271,7 @@
       <span class="pilula-conexao" id="pilula" role="status"><span class="ponto ponto-aguardando"></span><span>Conectando…</span></span>
       <!-- Ações mais usadas, sempre à vista no topo (no celular, numa faixa logo abaixo) -->
       <div class="acoes-topo acoes-zona" id="acoes-topo" role="toolbar" aria-label="Ações rápidas" data-zona="topo" data-zona-nome="Cabeçalho">
-        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-ponto" title="Marcar um ponto de interesse no mapa"><span class="ico-acao" aria-hidden="true">▾</span><span class="rotulo-acao">Marcar ponto</span></button>
+        <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-ponto" title="Marcar um ponto de interesse no mapa"><span class="ico-acao" aria-hidden="true">📍</span><span class="rotulo-acao">Marcar ponto</span></button>
         <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="btn-registrar-foto" title="Registrar uma foto com a localização"><span class="ico-camera" aria-hidden="true"></span><span class="rotulo-acao">Foto</span></button>
         <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-setor" title="Novo setor de busca: desenhando a área ou por raio"><span class="ico-acao" aria-hidden="true">⬠</span><span class="rotulo-acao">Setor</span></button>
         <button class="btn btn-barra btn-pequeno btn-acao-topo" type="button" id="menu-trilha" title="Desenhe e depois escolha: trilha já feita, planejada ou enviar para alguém percorrer"><span class="ico-acao" aria-hidden="true">〰</span><span class="rotulo-acao">Trilha</span></button>

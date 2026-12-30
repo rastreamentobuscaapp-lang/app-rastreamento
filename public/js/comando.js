@@ -587,7 +587,7 @@
     if (!email || !senha) return erroLogin('Informe e-mail e senha.');
     var btn = $('btn-entrar');
     btn.disabled = true;
-    btn.textContent = 'ENTRANDO…';
+    btn.textContent = 'Entrando…';
     try {
       var r = await C.cliente.auth.signInWithPassword({ email: email, password: senha });
       if (r.error) throw C.criarErro(r.error);
@@ -597,7 +597,7 @@
       erroLogin(e.message || C.traduzirErro(e));
     } finally {
       btn.disabled = false;
-      btn.textContent = 'ENTRAR';
+      btn.textContent = 'Entrar';
     }
   }
 
@@ -1043,12 +1043,20 @@
     $('ops-contagem').textContent = !todas.length ? '' : ops.length === todas.length
       ? todas.length + (todas.length === 1 ? ' operação' : ' operações')
       : ops.length + ' de ' + todas.length + ' operações';
-    ops.forEach(function (op) {
+    // em andamento primeiro (placas); depois as encerradas, com a data na margem
+    var abertas = ops.filter(function (o) { return o.status === 'ativa'; });
+    var grupoAtual = null;
+    abertas.concat(ops.filter(function (o) { return o.status !== 'ativa'; })).forEach(function (op) {
+      var aberta = op.status === 'ativa';
+      if (grupoAtual !== aberta) {
+        grupoAtual = aberta;
+        ul.appendChild(UI.el('li', { classe: 'op-grupo' }, [aberta ? 'Em andamento' : 'Encerradas', UI.el('span', { texto: String(aberta ? abertas.length : ops.length - abertas.length) })]));
+      }
       var selo = op.status === 'ativa'
-        ? UI.el('span', { classe: 'selo selo-ok', texto: 'Ativa' })
+        ? null
         : op.arquivada_em
           ? UI.el('span', { classe: 'selo selo-neutro', title: 'Encerrada e arquivada em ' + C.hora(op.arquivada_em) + ': consulta pelo arquivo da operação', texto: 'Arquivada' })
-          : UI.el('span', { classe: 'selo selo-neutro', texto: 'Encerrada' });
+          : null;   // o grupo já diz se está em andamento ou encerrada
       // Encerrada também abre (só visualização), inclusive depois da retenção (cadastro, diário e relatórios)
       var semPainel = false;
       var funcoes = [];
@@ -1068,10 +1076,17 @@
       var deEquipe = est.usuario && op.responsavel_id !== est.usuario.id
         ? UI.el('span', { classe: 'selo selo-responsavel', title: 'Você foi adicionado como responsável', texto: 'Equipe' }) : null;
       var seloIncompleto = incompleta ? UI.el('span', { classe: 'selo selo-alerta', title: 'Falta tipo e/ou data e hora do acionamento', texto: 'Cadastro incompleto' }) : null;
-      var li = UI.el('li', { classe: semPainel ? '' : 'clicavel', tabindex: semPainel ? null : '0' }, [
+      var quando = new Date(C.paraMs(op.acionado_em || op.criada_em));
+      var li = UI.el('li', { classe: 'op-linha' + (aberta ? ' op-aberta' : '') + (semPainel ? '' : ' clicavel'), tabindex: semPainel ? null : '0' }, [
+        UI.el('div', { classe: 'op-data' }, [
+          UI.el('b', { texto: String(quando.getDate()).padStart(2, '0') }),
+          UI.el('span', { texto: quando.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') + ' ' + quando.getFullYear() }),
+        ]),
         UI.el('div', { classe: 'op-info' }, [
           UI.el('strong', null, [op.codigo + ' ', selo, deEquipe ? ' ' : null, deEquipe, seloIncompleto ? ' ' : null, seloIncompleto]),
-          UI.el('span', { texto: descricaoOp(op) }),
+          UI.el('span', { texto: [window.Cadastro.textoTipo(op), op.local_endereco || ''].filter(Boolean).join(' · ') }),
+          UI.el('span', { classe: 'op-quando', texto: aberta ? 'Ativa desde ' + C.hora(op.criada_em, false)
+            : 'Encerrada em ' + C.hora(op.encerrada_em, false) + (op.dados_apagados_em ? ' · dados apagados (regra antiga)' : '') }),
           admin && op.responsavel_id !== est.usuario.id ? UI.el('span', { classe: 'muted', texto: 'Criada por ' + (nomes[op.responsavel_id] || 'outro responsável') }) : null,
         ]),
         acoes,

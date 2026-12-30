@@ -168,6 +168,8 @@
     seguir(c, id);
     return c;
   }
+  // pictograma (fonte GBS Sinais) das funções cujo desenho original é feito em CSS
+  var SINAIS = { 'btn-mensagens': '✉', 'btn-camadas': '🗺', 'btn-filtro-mapa': '📅', 'btn-registrar-foto': '📷' };
   function atalhoDe(id) {
     var c = atalhos[id];
     if (!c) {
@@ -175,7 +177,7 @@
       var lista = document.querySelector('#menu-ferramentas .menu-lista');
       if (!i || !lista) return null;
       c = el('button', { classe: 'menu-item atalho-menu', type: 'button', id: 'menu-atalho-' + id, 'data-acao': id }, [
-        el('span', { classe: 'ico-item', 'aria-hidden': 'true', texto: (i.icone.textContent || '').trim() || '•' }), el('span', { texto: i.rotulo }),
+        el('span', { classe: 'ico-item', 'aria-hidden': 'true', texto: (i.icone.textContent || '').trim() || SINAIS[id] || '•' }), el('span', { texto: i.rotulo }),
       ]);
       c.addEventListener('click', function () { var o = $(id); if (o && !ativo) o.click(); });
       lista.insertBefore(c, Array.prototype.filter.call(lista.children, function (x) { return !x.classList.contains('atalho-menu'); })[0] || null);

@@ -1743,12 +1743,11 @@ zigue-zague com a pessoa parada. A versão atual junta as duas coisas:
 
 ### Organização do painel
 
-- **Identidade visual** do Comando (`public/css/comando.css`, só na página `comando.html`):
-  tipografia **Barlow** (estilo DIN, de sinalização; Barlow no texto, Barlow Condensed nos títulos) e **IBM Plex Mono** nos
-  números — arquivos locais em `public/vendor/fontes`, licença OFL, sem CDN de fontes —, cantos retos, sombras discretas,
-  vermelho só para o crítico e âmbar para o que está selecionado/ligado. Em **Personalizar tela → Letra** dá para trocar
-  por **Técnica** (IBM Plex, a anterior) ou **Do aparelho** (a letra do sistema). Vale também no Modo SCI e no dashboard em
-  janela própria. A página do participante não muda.
+- **Identidade visual "Placa e carta"** (`public/css/identidade.css`, em todas as páginas): letra **Overpass** (derivada da
+  letra das placas de estrada), verde de mata, laranja só na ação principal, moldura graduada de carta no cabeçalho e
+  pictogramas próprios (fonte GBS Sinais, gerada por `ferramentas/gerar-sinais.py`; parte dos desenhos vem do Maki e do Temaki,
+  de domínio público, CC0). O painel abre no tema claro e o participante no escuro; a pessoa troca nas duas telas. Em
+  *Personalizar tela* a letra pode ser **Placa** (padrão), **Industrial** (Barlow) ou **Do aparelho**.
 - A barra superior tem só **Mensagens** e **Ferramentas** (☰).
 - **Marca no cabeçalho**: ícone neutro "GBS" (`public/img/icone-gbs.png`) no cabeçalho do painel, da página do participante e do treinamento de cães, como ícone da aba e dos aplicativos Android (1.23.1: o brasão e as menções à corporação foram retirados por enquanto).
 - **Filtros nas listas** (muito dado, então dá para reduzir a tela): em **operações**, busca por nome, local ou descrição (sem acento), situação (ativas ou encerradas), criador (**criadas por mim** ou **por outros**; só aparece para administrador, que enxerga todas) e período do acionamento, com **Limpar**; em **responsáveis**, busca por nome ou e-mail, situação (com acesso ou desativados), papel (administradores ou responsáveis comuns) e **Limpar**. O contador mostra quantos itens aparecem.

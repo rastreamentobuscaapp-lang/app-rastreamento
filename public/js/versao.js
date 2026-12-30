@@ -9,10 +9,16 @@
 (function (raiz) {
   'use strict';
 
-  var NUMERO = '1.26.0';
+  var NUMERO = '1.27.0';
   var DATA = '2026-12-30';
   // Mais recente primeiro. Textos curtos, para quem usa (não para quem programa).
   var NOVIDADES = [
+    { versao: '1.27.0', data: '2026-12-30', itens: [
+      'Visual novo em todas as telas, inspirado em placa de trilha e carta topográfica: letra de sinalização, verde de mata, laranja só na ação principal e desenhos próprios no lugar dos emojis e símbolos soltos.',
+      'O painel agora abre no tema claro, mais fácil de ler de dia. Para voltar ao escuro: Ferramentas › Ajustes. Quem já tinha escolhido um tema continua com ele. A página do participante segue escura, com o botão "Tema claro".',
+      'Lista de operações: as que estão em andamento aparecem primeiro, em destaque; as encerradas vêm abaixo, com a data na margem. Dashboard, Operações e Treinamento de cães ficam no cabeçalho.',
+      'Celular: o nome da operação aparece inteiro no cabeçalho do painel, e os filtros da lista ocupam menos espaço.',
+    ] },
     { versao: '1.26.0', data: '2026-12-30', itens: [
       'Mapa do Google: "Mapa" (ruas com nomes de estabelecimentos) e "Satélite" (com ruas e nomes) passam a ser os do Google no painel, na página do participante e na escolha do local da operação. Vale depois que a chave do Google for cadastrada; o Topográfico continua o mesmo.',
       'Sem internet, ou se o Google não responder, o mapa de antes entra sozinho no lugar e o Google volta quando a conexão voltar. No celular do participante, a opção "Guardado" mostra o mapa salvo no aparelho.',

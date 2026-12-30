@@ -292,7 +292,7 @@
    */
   var CHAVE_APARENCIA = 'gbs-aparencia';
   var FONTES = { minimo: 'Mínimo', menor: 'Menor', normal: 'Normal', maior: 'Maior', grande: 'Grande' };
-  var LETRAS = { tecnica: 'Técnica (padrão)', industrial: 'Industrial', sistema: 'Do aparelho' };
+  var LETRAS = { tecnica: 'Placa (padrão)', industrial: 'Industrial', sistema: 'Do aparelho' };
   // Layout do painel (workspace): em que área fica cada botão, lado e largura da lista, posição da barra do mapa.
   // { v: 2, zonas: { topo: [ids], participantes: [ids], mapa: [ids] }, lateralLado: 'direita'|'esquerda', lateralLarg: px|null,
   //   barraMapa: { lado: 'direita'|'esquerda', y: 0..1 } }. Sem "zonas" = áreas no padrão da página.
