@@ -9,10 +9,16 @@
 (function (raiz) {
   'use strict';
 
-  var NUMERO = '1.27.0';
+  var NUMERO = '1.28.0';
   var DATA = '2026-12-30';
   // Mais recente primeiro. Textos curtos, para quem usa (não para quem programa).
   var NOVIDADES = [
+    { versao: '1.28.0', data: '2026-12-30', itens: [
+      'Visual de sala de operações: escuro em azul-ardósia, calmo para os olhos, com azul-claro na ação principal, verde no que está acontecendo e vermelho só em emergência. O painel volta a abrir no escuro; o tema claro continua em Ferramentas › Ajustes.',
+      'Operações, Dashboard e Treinamento de cães saíram do cabeçalho: no computador ficam numa coluna à esquerda; no celular, numa barra embaixo, ao alcance do polegar.',
+      'Celular: no painel da operação, as ferramentas (marcar ponto, setor, trilha, foto) ficam numa barra embaixo, com botões maiores. Na lista, só a busca fica à vista; os outros filtros abrem no botão "Filtros".',
+      'Dashboard mais direto: mostra primeiro as operações em andamento, com botão para abrir. Saíram Qualidade dos dados, Distância e tempo e Distância do último local visto. No dashboard da operação, as ocorrências só mostram o que tem registro.',
+    ] },
     { versao: '1.27.0', data: '2026-12-30', itens: [
       'Visual novo em todas as telas, inspirado em placa de trilha e carta topográfica: letra de sinalização, verde de mata, laranja só na ação principal e desenhos próprios no lugar dos emojis e símbolos soltos.',
       'O painel agora abre no tema claro, mais fácil de ler de dia. Para voltar ao escuro: Ferramentas › Ajustes. Quem já tinha escolhido um tema continua com ele. A página do participante segue escura, com o botão "Tema claro".',

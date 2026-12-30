@@ -13,7 +13,6 @@
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var TIPOS = { aquatica: 'Aquática', terrestre: 'Terrestre', aerea: 'Aérea', sarp: 'SARP', brec: 'BREC', outras: 'Outras', sem_tipo: 'Sem tipo' };
   var CONDICOES = { viva: 'Com vida', obito: 'Em óbito' };
-  var gradCont = 0;
 
   // nomes dos perfis vêm da mesma lista do formulário (ipo.js): o gráfico e o cadastro não divergem
   function nomePerfil(p) {
@@ -181,13 +180,11 @@
     return operacoesDoUsuario().then(function (ops) { return ops.filter(filtro).map(itemOperacao); });
   }
   function detalheLocalizadas(d) {
-    var loc = d.localizacoes, dist = d.distancia_km;
+    var loc = d.localizacoes;
     abrirDetalhe({
       titulo: 'Operações com vítima localizada',
       medidas: [
         ['Operações com localização', valorOu(loc.operacoes_com_localizacao)],
-        ['Tempo até localizar (mediana)', valorOu(loc.minutos_ate_mediana, minutos)],
-        ['Distância do ULV (mediana)', valorOu(dist.mediana, km)],
       ],
       lista: operacoesComLocalizacao().then(function (ids) {
         return listaOperacoes(function (o) { return ids.has(o.id); });
@@ -215,17 +212,17 @@
     return texto && window.UI ? UI.dica(texto) : null;
   }
 
-  // Cartão com estrutura fixa: título, n (tamanho da amostra), pergunta, corpo e nota.
+  // Cartão com estrutura fixa: título, explicação (no "i") e corpo.
   // span: colunas da grade (12 = largura toda).
   function cartao(o) {
-    var amostra = o.n == null ? el('span', { classe: 'dash-n dash-n-baixo', texto: 'n < 5' })
-      : el('span', { classe: 'dash-n', texto: 'n = ' + o.n });
     return clicavel(el('section', { classe: 'dash-card dash-s' + (o.span || 12) }, [
-      el('header', { classe: 'dash-card-topo' }, [el('h3', { classe: 'titulo-com-dica' }, [o.titulo, textoDaExplicacao(o)]), o.n === undefined ? null : amostra,
+      el('header', { classe: 'dash-card-topo' }, [el('h3', { classe: 'titulo-com-dica' }, [o.titulo, textoDaExplicacao(o)]),
         o.aoClicar ? el('span', { classe: 'dash-card-dica', texto: o.dica || 'Detalhes ›' }) : null]),
       el('div', { classe: 'dash-card-corpo' }, o.corpo),
     ]), o.aoClicar, 'Ver detalhes: ' + o.titulo);
   }
+
+  function telaEstreita() { return Boolean(raiz.matchMedia && raiz.matchMedia('(max-width: 600px)').matches); }
 
   /* ------------------------------ gráficos ------------------------------ */
   function svg(largura, altura, rotulo) {
@@ -250,14 +247,7 @@
     var slot = (W - margem * 2) / Math.max(itens.length, 1);
     var largura = slot * 0.6;
     var max = itens.reduce(function (m, i) { return Math.max(m, i.valor || 0); }, 0) || 1;
-    var id = 'dash-grad-' + (++gradCont);
     var s = svg(W, H, rotuloGrafico);
-    var defs = sv('defs');
-    var grad = sv('linearGradient', { id: id, x1: '0', y1: '0', x2: '0', y2: '1' });
-    grad.appendChild(sv('stop', { offset: '0%', 'stop-color': '#fbbf24' }));
-    grad.appendChild(sv('stop', { offset: '100%', 'stop-color': '#b45309' }));
-    defs.appendChild(grad);
-    s.appendChild(defs);
     [0.5, 1].forEach(function (f) {
       var y = base - (base - topo) * f;
       s.appendChild(sv('line', { x1: margem, x2: W - margem, y1: y, y2: y, class: 'dash-grade-linha' }));
@@ -277,7 +267,7 @@
         g.appendChild(sv('rect', { x: x, y: base - 3, width: largura, height: 3, rx: 1.5, class: 'dash-zero' }));
       } else {
         var h = Math.max(6, (base - topo) * (it.valor / max));
-        g.appendChild(sv('rect', { x: x, y: base - h, width: largura, height: h, rx: 5, fill: 'url(#' + id + ')' }));
+        g.appendChild(sv('rect', { x: x, y: base - h, width: largura, height: h, rx: 5, class: 'dash-barra' }));
         g.appendChild(sv('text', { x: cx, y: base - h - 7, 'text-anchor': 'middle', class: 'dash-valor' }, String(it.valor)));
       }
       g.appendChild(sv('text', { x: cx, y: base + 20, 'text-anchor': 'middle', class: 'dash-eixo' }, it.rotulo));
@@ -290,9 +280,9 @@
   // Duas colunas por item, lado a lado (ex.: aquática e terrestre em cada mês).
   // itens: [{ rotulo, valores: { chave: n } }]; series: [{ chave, rotulo, classe }]; aoClicar(item, serie).
   function colunasDuplas(itens, series, rotuloGrafico, aoClicar) {
-    var W = 640, H = 230, base = 186, topo = 30, margem = 12;
+    var W = telaEstreita() ? 340 : 640, H = 200, base = 164, topo = 30, margem = telaEstreita() ? 2 : 12;
     var slot = (W - margem * 2) / Math.max(itens.length, 1);
-    var larg = Math.min(16, slot * 0.34), vao = 2;
+    var larg = Math.min(18, slot * 0.34), vao = 2;
     var max = itens.reduce(function (m, it) { return series.reduce(function (mm, se) { return Math.max(mm, it.valores[se.chave] || 0); }, m); }, 0) || 1;
     var s = svg(W, H, rotuloGrafico);
     [0.5, 1].forEach(function (f) {
@@ -361,12 +351,12 @@
     return el('div', { classe: 'dash-proporcao' }, [faixa, legenda]);
   }
 
-  // Tabela de perfis. Painel geral: fichas, operações com localização e distância mediana.
+  // Tabela de perfis. Painel geral: fichas e operações com localização.
   // Painel da operação (geral = false): só as fichas daquele perfil.
   function tabelaPerfis(perfis, geral, aoClicar) {
     var max = perfis.reduce(function (m, p) { return Math.max(m, p.fichas || 0); }, 0) || 1;
-    var cabecalho = geral ? ['Perfil', '', 'Fichas', 'Com localização', 'Mediana até a localização'] : ['Perfil', '', 'Fichas'];
-    var classes = { '': 'dash-cab-barra', 'Com localização': 'dash-col-loc' };
+    var cabecalho = geral ? ['Perfil', '', 'Fichas', 'Localizadas'] : ['Perfil', '', 'Fichas'];
+    var classes = { '': 'dash-cab-barra', 'Localizadas': 'dash-col-loc' };
     var nodos = cabecalho.map(function (t) { return el('span', { classe: 'dash-cab' + (classes[t] ? ' ' + classes[t] : ''), texto: t }); });
     perfis.forEach(function (p) {
       var trilho = el('span', { classe: 'dash-trilho dash-trilho-celula' }, [el('span', { classe: 'dash-trilho-barra' })]);
@@ -375,8 +365,7 @@
       nodos.push(clicavel(el('span', { classe: 'dash-linha-rotulo', texto: nomePerfil(p.perfil) }), fn, 'Ver detalhes: ' + nomePerfil(p.perfil)),
         tambemClica(trilho, fn), tambemClica(el('span', { classe: 'dash-num' }, [valorOu(p.fichas)]), fn));
       if (geral) {
-        nodos.push(tambemClica(el('span', { classe: 'dash-num dash-col-loc' }, [valorOu(p.operacoes_com_localizacao)]), fn),
-          tambemClica(el('span', { classe: 'dash-num' }, [valorOu(p.mediana_km, km)]), fn));
+        nodos.push(tambemClica(el('span', { classe: 'dash-num dash-col-loc' }, [valorOu(p.operacoes_com_localizacao)]), fn));
       }
     });
     return el('div', { classe: 'dash-tabela' + (geral ? ' dash-tabela-geral' : '') }, nodos);
@@ -391,47 +380,34 @@
     return el('dl', { classe: 'dash-medidas' }, nodos);
   }
 
-  function cartaoQualidade(q) {
-    if (!q) {
-      return cartao({ span: 12, titulo: 'Qualidade dos dados', pergunta: 'Sobre quantos casos cada número foi calculado.',
-        corpo: [el('p', { classe: 'muted', texto: 'Indisponível: rode a migração 043_qualidade_estudos.sql no Supabase.' })] });
-    }
-    function n(v, total) { return v == null ? null : String(v) + (total ? ' (' + percentual(v, total) + ')' : ''); }
-    var aus = q.ausentes || {}, f = q.fichas || {};
-    var colA = medidas([
-      ['Unidade de análise', 'operação'],
-      ['Casos elegíveis', n(q.elegiveis)],
-      ['Com localização (posição)', n(q.com_localizacao, q.elegiveis)],
-      ['Válidos para distância', n(q.validos_distancia, q.com_localizacao)],
-      ['Válidos para tempo', n(q.validos_tempo, q.com_localizacao)],
+  /* ------------------------------ painel geral ------------------------------ */
+  // As buscas abertas, com entrada direta: é o que se procura primeiro ao abrir o sistema.
+  function emAndamento(lista) {
+    var abertas = (lista || []).filter(function (o) { return !o.encerrada_em; });
+    if (!abertas.length) return null;
+    return el('section', { classe: 'dash-agora' }, [
+      el('h3', { texto: 'Em andamento agora' }),
+      el('ul', null, abertas.slice(0, 6).map(function (o) {
+        var ini = Date.parse(o.acionado_em || o.criada_em);
+        return el('li', null, [el('button', { type: 'button', classe: 'dash-agora-op', onclick: function () { abrirOperacao(o.id); } }, [
+          el('strong', { texto: o.codigo || 'Operação' }),
+          el('span', { classe: 'dash-agora-onde', texto: [TIPOS[o.tipo || 'sem_tipo'] || o.tipo, o.local_endereco].filter(Boolean).join(' · ') }),
+          el('span', { classe: 'dash-agora-tempo', texto: isNaN(ini) ? '' : 'há ' + tempoCorrido(Date.now() - ini) }),
+          el('span', { classe: 'dash-agora-abrir', texto: 'Abrir painel ›' }),
+        ])]);
+      })),
+      abertas.length > 6 ? el('p', { classe: 'muted', texto: 'Mais ' + (abertas.length - 6) + ' na aba Operações.' }) : null,
     ]);
-    var colB = medidas([
-      ['Ausente: ULV', n(aus.ulv)],
-      ['Ausente: posição da localização', n(aus.posicao_localizacao)],
-      ['Ausente: hora de início', n(aus.inicio)],
-      ['Tempo negativo (inconsistente)', n(q.tempo_negativo)],
-      ['Possíveis duplicatas', n(q.possiveis_duplicatas)],
-    ]);
-    var colC = medidas([
-      ['Não localizados (encerradas)', n(q.nao_localizados)],
-      ['Abertas sem localização', n(q.abertas_sem_localizacao)],
-      ['Fichas: idade não informada', f.idade_nao_informada == null ? null : String(f.idade_nao_informada)],
-      ['Fichas: idade estimada', f.idade_estimada == null ? null : String(f.idade_estimada)],
-      ['Fichas: sem perfil', f.sem_perfil == null ? null : String(f.sem_perfil)],
-    ]);
-    return cartao({
-      span: 12, titulo: 'Qualidade dos dados', n: q.elegiveis, pergunta: 'Sobre quantos casos cada número foi calculado, e o que ficou de fora.',
-      corpo: [el('div', { classe: 'dash-qualidade' }, [colA, colB, colC])],
-      nota: 'Um caso = uma operação (primeira localização com posição). Dado ausente não vira zero: fica fora da conta e aparece aqui. ' +
-        'Não localizados ficam fora das medianas de distância e tempo (não se sabe onde nem quando a pessoa seria achada). ' +
-        'Duplicata possível: mesmo tipo, ULV a menos de 1 km e início a menos de 48 h — confira se é a mesma ocorrência.',
-    });
+  }
+  function tempoCorrido(ms) {
+    var h = Math.max(0, Math.floor(ms / 3600000)), dias = Math.floor(h / 24);
+    if (dias) return dias + (dias === 1 ? ' dia' : ' dias') + (h % 24 ? ' e ' + (h % 24) + ' h' : '');
+    return h ? h + ' h' : Math.max(1, Math.round(ms / 60000)) + ' min';
   }
 
-  /* ------------------------------ painel geral ------------------------------ */
   function renderGeral(d, elemento) {
-    var ops = d.operacoes, dist = d.distancia_km, loc = d.localizacoes;
-    var meses = ultimos12(ops.por_mes);
+    var ops = d.operacoes, loc = d.localizacoes;
+    var meses = ultimos12(ops.por_mes).slice(telaEstreita() ? -6 : 0);
     var somaTipo = { aquatica: 0, terrestre: 0, outras: 0 };
     Object.keys(ops.por_tipo || {}).forEach(function (t) { somaTipo[grupoTipo(t)] += ops.por_tipo[t] || 0; });
     var tipos = ['aquatica', 'terrestre', 'outras'].filter(function (k) { return somaTipo[k] > 0 || k !== 'outras'; })
@@ -454,20 +430,20 @@
 
     var nota = 'Toque numa operação para abri-la.';
     var kpis = el('div', { classe: 'dash-kpis' }, [
-      kpi('▦', 'Operações', String(ops.total), ops.total ? 'todas as que você acessa' : 'nenhuma ainda', 'ambar', function () {
-        abrirDetalhe({ titulo: 'Todas as operações', subtitulo: ops.total + ' no seu acesso, da mais nova para a mais antiga.',
-          lista: listaOperacoes(function () { return true; }), vazio: 'Nenhuma operação ainda.', nota: nota });
-      }),
-      kpi('◉', 'Abertas', String(ops.abertas), 'em andamento agora', 'verde', function () {
+      kpi('◉', 'Em andamento', String(ops.abertas), ops.abertas ? 'acontecendo agora' : 'nenhuma agora', 'verde', function () {
         abrirDetalhe({ titulo: 'Operações abertas', subtitulo: 'Em andamento agora.',
           lista: listaOperacoes(function (o) { return !o.encerrada_em; }), vazio: 'Nenhuma operação aberta.', nota: nota });
       }),
+      kpi('⌖', 'Com vítima localizada', valorOu(comLocalizacao), comLocalizacao == null ? 'poucos casos' : percentual(comLocalizacao, ops.total) + ' das operações', 'roxo',
+        function () { detalheLocalizadas(d); }),
       kpi('✓', 'Encerradas', String(ops.encerradas), 'com registro final', 'azul', function () {
         abrirDetalhe({ titulo: 'Operações encerradas', lista: listaOperacoes(function (o) { return Boolean(o.encerrada_em); }),
           vazio: 'Nenhuma operação encerrada.', nota: nota });
       }),
-      kpi('⌖', 'Com vítima localizada', valorOu(comLocalizacao), comLocalizacao == null ? 'poucos casos' : percentual(comLocalizacao, ops.total) + ' das operações', 'roxo',
-        function () { detalheLocalizadas(d); }),
+      kpi('▦', 'Total', String(ops.total), ops.total ? 'operações que você acessa' : 'nenhuma ainda', 'ambar', function () {
+        abrirDetalhe({ titulo: 'Todas as operações', subtitulo: ops.total + ' no seu acesso, da mais nova para a mais antiga.',
+          lista: listaOperacoes(function () { return true; }), vazio: 'Nenhuma operação ainda.', nota: nota });
+      }),
     ]);
 
 
@@ -500,13 +476,13 @@
       notaMeses = 'Toque numa coluna para ver as operações do mês.';
     }
     var grafMeses = cartao({
-      span: 8, titulo: 'Operações por mês', n: ops.total, pergunta: 'Quantas buscas aquáticas e terrestres começaram em cada mês, nos últimos 12 meses?',
+      span: 8, titulo: 'Operações por mês', pergunta: 'Quantas buscas aquáticas e terrestres começaram em cada mês, nos últimos meses?',
       corpo: corpoMeses,
       nota: notaMeses,
     });
 
     var grafTipos = cartao({
-      span: 4, titulo: 'Operações por tipo', n: ops.total, pergunta: 'Que tipo de operação predomina?',
+      span: 4, titulo: 'Operações por tipo', pergunta: 'Que tipo de operação predomina?',
       corpo: [barrasHorizontais(tipos, ops.total, function (t) {
         abrirDetalhe({ titulo: 'Operações: ' + t.rotulo, subtitulo: t.valor + ' de ' + ops.total + ' (' + percentual(t.valor, ops.total) + ').',
           lista: listaOperacoes(function (o) { return grupoTipo(o.tipo) === t.chave; }), vazio: 'Nenhuma operação deste tipo.', nota: nota });
@@ -514,56 +490,8 @@
       nota: '"Outros": as que não são busca aquática nem terrestre. Toque num tipo para ver as operações.',
     });
 
-    var grafDist = cartao({
-      span: 8, titulo: 'Distância entre o ULV e a localização', n: dist.casos,
-      pergunta: 'A que distância do último local visto (ULV) a vítima foi localizada?',
-      corpo: [colunas(dist.faixas.map(function (f) { return { rotulo: f.faixa, valor: f.n }; }), 'Distância do ULV à localização', function (f) {
-        abrirDetalhe({
-          titulo: 'Localizadas a ' + f.rotulo + ' km do ULV',
-          medidas: [
-            ['Casos nesta faixa', valorOu(f.valor)],
-            ['Parte dos casos com distância', f.valor == null || !dist.casos ? null : percentual(f.valor, dist.casos)],
-            ['Total de casos com distância', valorOu(dist.casos)],
-          ],
-          nota: f.valor == null ? 'Menos de ' + d.k_minimo + ' casos: o número fica oculto para que ninguém seja identificado.'
-            : 'Distância em linha reta entre o último local visto (ULV) e o ponto onde a vítima foi localizada.',
-          acoes: [{ texto: 'Ver operações com vítima localizada', fn: function () { detalheLocalizadas(d); } }],
-        });
-      })],
-      nota: 'ULV = último local visto: o ponto do cadastro da operação (coordenadas do último avistamento). Toque numa coluna para detalhes.',
-    });
-
-    var resumoDist = cartao({
-      span: 4, titulo: 'Distância e tempo', n: dist.casos, pergunta: 'Resumo dos casos com localização.', dica: 'Como ler ›',
-      aoClicar: function () {
-        abrirDetalhe({
-          titulo: 'Como ler: distância e tempo',
-          medidas: [
-            ['Mediana', valorOu(dist.mediana, km)],
-            ['Metade central (25%–75%)', dist.p25 == null ? null : km(dist.p25) + ' a ' + km(dist.p75)],
-            ['Média', valorOu(dist.media, km)],
-            ['Tempo até localizar (mediana)', valorOu(loc.minutos_ate_mediana, minutos)],
-          ],
-          lista: [
-            { titulo: 'Mediana', meta: 'Metade dos casos foi localizada mais perto que isso, metade mais longe. Não é puxada por um caso extremo.' },
-            { titulo: 'Metade central', meta: 'Faixa onde estão os 50% de casos do meio. Boa referência para o raio de busca inicial.' },
-            { titulo: 'Média', meta: 'Soma das distâncias dividida pelo número de casos. Um caso muito longe aumenta bastante a média.' },
-            { titulo: 'Tempo até localizar', meta: 'Do início das operações até o primeiro registro de vítima localizada (mediana).' },
-          ],
-          nota: 'Com menos de ' + d.k_minimo + ' casos os valores ficam ocultos.',
-          acoes: [{ texto: 'Ver operações com vítima localizada', fn: function () { detalheLocalizadas(d); } }],
-        });
-      },
-      corpo: [medidas([
-        ['Mediana', km(dist.mediana)],
-        ['Metade central (25%–75%)', dist.p25 == null ? null : km(dist.p25) + ' a ' + km(dist.p75)],
-        ['Média', km(dist.media)],
-        ['Tempo até localizar (mediana)', minutos(loc.minutos_ate_mediana)],
-      ])],
-    });
-
     var grafPerfis = cartao({
-      span: 8, titulo: 'Perfil das vítimas', n: d.perfis.reduce(function (t, p) { return t + (p.fichas || 0); }, 0),
+      span: 8, titulo: 'Perfil das vítimas',
       pergunta: 'Quais perfis aparecem, e em quantos casos a vítima foi localizada?',
       corpo: [tabelaPerfis(d.perfis, true, function (p) {
         abrirDetalhe({
@@ -571,16 +499,15 @@
           medidas: [
             ['Fichas com este perfil', valorOu(p.fichas)],
             ['Operações com vítima localizada', valorOu(p.operacoes_com_localizacao)],
-            ['Distância mediana até a localização', valorOu(p.mediana_km, km)],
           ],
           nota: 'Uma ficha pode ter mais de um perfil.',
         });
       })],
-      nota: 'Fichas podem ter perfil em branco. A distância mediana por perfil só aparece com 5 ou mais casos. Toque num perfil para detalhes.',
+      nota: 'Fichas podem ter perfil em branco. Toque num perfil para detalhes.',
     });
 
     var grafCond = cartao({
-      span: 4, titulo: 'Vítimas localizadas', n: totalCond, pergunta: 'Com vida ou em óbito?',
+      span: 4, titulo: 'Vítimas localizadas', pergunta: 'Com vida ou em óbito?',
       corpo: [faixaProporcao(condicoes, totalCond || 1, function (c) {
         abrirDetalhe({
           titulo: 'Vítimas localizadas: ' + c.rotulo.toLowerCase(),
@@ -595,8 +522,8 @@
     });
 
     return [
-      topo, kpis, secaoMapaParana(),
-      el('div', { classe: 'dash-grade' }, [grafMeses, grafTipos, grafDist, resumoDist, grafPerfis, grafCond, cartaoQualidade(d.qualidade)]),
+      topo, kpis, emAndamento(d.opsLista), secaoMapaParana(),
+      el('div', { classe: 'dash-grade' }, [grafMeses, grafTipos, grafPerfis, grafCond]),
     ];
   }
 
@@ -912,6 +839,12 @@
     }));
   }
 
+  // Quadros só do que existe: zero não informa nada e esconde o que importa.
+  function soComRegistro(itens) {
+    var com = itens.filter(function (it) { return it.valor; });
+    return com.length ? ocorrencias(com) : el('p', { classe: 'muted', texto: 'Nada registrado até agora.' });
+  }
+
   // d: resposta de estudo_operacao (pode faltar: banco sem a migração 023); r: resumo do painel
   function renderOperacao(d, r, op, elemento) {
     var agora = r ? r.agora : Date.now();
@@ -1067,8 +1000,6 @@
         } : null),
       kpi('↝', 'Terreno percorrido', e ? num(e.km, 1) + ' km' : '—', e ? 'soma por pessoa ' + num(e.kmSoma, 1) + ' km' : null, 'azul',
         e ? function () { detalhePessoas('Percorrido por pessoa', num(e.km, 1) + ' km de terreno diferente (cada trecho de chão conta uma vez, mesmo com várias pessoas ou várias passagens). Somando o de cada pessoa: ' + num(e.kmSoma, 1) + ' km.', e.pessoas.slice().sort(function (a, b) { return b.km - a.km; }), function (p) { return num(p.km, 1) + ' km'; }); } : null),
-      kpi('⧗', 'Esforço', e ? num(e.horas, 1) + ' h' : '—', 'pessoa·hora com GPS', 'azul',
-        e ? function () { detalhePessoas('Horas com GPS por pessoa', num(e.horas, 1) + ' pessoa·hora no total', e.pessoas.slice().sort(function (a, b) { return b.horas - a.horas; }), function (p) { return num(p.horas, 1) + ' h'; }); } : null),
       fadiga ? kpi('☕', 'Fadiga (vermelho)', String(fadiga.contagem.vermelho), fadiga.contagem.amarelo + ' amarelo · ' + fadiga.contagem.verde + ' verde',
         fadiga.contagem.vermelho ? 'vermelho' : fadiga.contagem.amarelo ? 'ambar' : 'verde', fadiga.pessoas.length ? function () { detalheFadiga(); } : null) : null,
       kpi('▦', 'Setores', e ? String(e.setores.length) : '—', e && e.coberturaMedia != null ? pct(e.coberturaMedia) + ' coberto' : 'nenhum desenhado', 'ambar',
@@ -1091,7 +1022,7 @@
     })() : null;
     function tresColunas(no) { no.classList.add('dash-ocorr-3'); return no; }
     var cAtiv = cartao({
-      span: 8, titulo: encerrada ? 'Equipe' : 'Equipe agora', n: e ? e.efetivo : undefined,
+      span: 8, titulo: encerrada ? 'Equipe' : 'Equipe agora',
       pergunta: encerrada ? 'Quem participou, com a distância percorrida e as horas com GPS.' : 'Quem está enviando posição agora e quem parou de enviar. Toque num número ou numa pessoa para ver os detalhes.',
       corpo: !e || !e.pessoas.length ? [el('p', { classe: 'muted', texto: 'Ainda não há ninguém nesta operação.' })] : encerrada ? [
         tabela('dash-tab-equipe', [{ titulo: 'Pessoa' }, { titulo: 'Grupo', classe: 'dash-so-largo' }, { titulo: 'km', num: true }, { titulo: 'Horas', num: true }],
@@ -1119,7 +1050,7 @@
     var perfis = d ? Object.keys(d.perfis || {}).map(function (p) { return { rotulo: nomePerfil(p), valor: d.perfis[p] }; })
       .sort(function (a, b) { return b.valor - a.valor; }) : [];
     var cVit = vitimas && vitimas.length > 1 ? cartao({
-      span: 4, titulo: 'Vítimas', n: vitimas.length,
+      span: 4, titulo: 'Vítimas',
       pergunta: 'Cada vítima com a própria situação, hora e distância do último local visto (ULV).',
       corpo: [
         tabela('dash-tab-vitimas', [{ titulo: 'Vítima' }, { titulo: 'Situação' }, { titulo: 'Do ULV', num: true }],
@@ -1131,9 +1062,9 @@
       ],
       nota: textoUlvs(d) ? 'ULV (da ficha): ' + textoUlvs(d) + '. Toque numa vítima para ver os dados dela.' : 'Nenhuma vítima com último local visto cadastrado: a distância não é calculada.',
     }) : cartao({
-      span: 4, titulo: 'Vítima', n: d ? d.fichas : undefined,
+      span: 4, titulo: 'Vítima',
       pergunta: 'Onde e quando foi localizada, a partir do último local visto (ULV).',
-      corpo: !d ? [el('p', { classe: 'muted', texto: 'Os dados das vítimas vêm do banco (migração 023). Aplique a migração para ver esta parte.' })] : [
+      corpo: !d ? [el('p', { classe: 'muted', texto: 'Não foi possível carregar os dados da vítima agora.' })] : [
         medidas([
           ['Localizada', loc ? 'sim · ' + (CONDICOES[loc.condicao] || loc.condicao).toLowerCase() : 'não'],
           ['Hora', loc ? diaMes(Date.parse(loc.em)) + ' ' + hora(Date.parse(loc.em)) : '—'],
@@ -1149,7 +1080,7 @@
     // esforço por grupo
     var maxKm = e ? e.grupos.reduce(function (m, g) { return Math.max(m, g.km); }, 0) || 1 : 1;
     var cGrupos = cartao({
-      span: 6, titulo: 'Esforço por grupo', n: e ? e.efetivo : undefined, pergunta: 'Quanto cada grupo percorreu e quantas horas ficou com GPS ligado.',
+      span: 6, titulo: 'Grupos', pergunta: 'Quanto cada grupo percorreu e quantas horas ficou com GPS ligado.',
       corpo: [e && e.grupos.length ? tabela('dash-tab-grupos', [
         { titulo: 'Grupo' }, { titulo: 'Pessoas', num: true }, { titulo: '', barra: true, classe: 'dash-so-largo' }, { titulo: 'km', num: true }, { titulo: 'Horas', num: true },
       ], e.grupos.map(function (g) {
@@ -1167,7 +1098,7 @@
     // cobertura dos setores
     var emDescanso = fadiga ? fadiga.pessoas.filter(function (p) { return p.descansando != null; }) : [];
     var cFadiga = fadiga ? cartao({
-      span: 6, titulo: 'Fadiga e descanso', n: fadiga.pessoas.length,
+      span: 6, titulo: 'Fadiga e descanso',
       pergunta: 'Quem precisa de troca primeiro. Conta o tempo de busca e os quilômetros (da pessoa e do grupo) desde o último descanso longo na base; a cor é a do pior dos três. Toque numa cor ou numa pessoa.',
       corpo: [fadiga.pessoas.length ? el('div', null, [
         // contagem por cor: tocar numa cor lista só quem está nela
@@ -1196,7 +1127,7 @@
         : 'O descanso na base precisa da migração 068 no banco; sem ela a contagem não é zerada.',
     }) : null;
     var cSet = cartao({
-      span: 6, titulo: 'Cobertura dos setores', n: e ? e.setores.length : undefined,
+      span: 6, titulo: 'Cobertura dos setores',
       pergunta: 'Quanto da área de cada setor teve alguém passando, e quando foi a última passagem.',
       corpo: [e && e.setores.length ? tabela('dash-tab-setores', [
         { titulo: 'Setor' }, { titulo: 'Área', num: true, classe: 'dash-so-largo' }, { titulo: '', barra: true, classe: 'dash-so-largo' }, { titulo: 'Coberto', num: true }, { titulo: 'Última passagem', num: true },
@@ -1227,8 +1158,8 @@
     }
     function porCategoria(cat) { return function (m) { return m.direcao === 'entrada' && m.categoria === cat; }; }
     var cOcorr = cartao({
-      span: 12, titulo: 'Ocorrências', pergunta: 'O que chegou do campo e o que o comando fez.',
-      corpo: [ocorrencias([
+      span: 12, titulo: 'Ocorrências', pergunta: 'O que chegou do campo e o que o comando fez. Só aparece o que tem registro.',
+      corpo: [soComRegistro([
         { rotulo: 'Pedidos de ajuda', valor: o.ajuda, alerta: true, lista: function (m) { return m.categoria === 'AJUDA'; } },
         { rotulo: 'Pistas', valor: o.PISTA, lista: porCategoria('PISTA') },
         { rotulo: 'Vestígios', valor: o.VESTIGIO, lista: porCategoria('VESTIGIO') },
@@ -1251,13 +1182,13 @@
     // Verificação (só no painel, com a operação aberta): o que já foi conferido e o que ainda é só indicação
     var cVerif = null;
     var PN = raiz.Painel, RR = raiz.RelatosRevisao;
-    if (PN && PN.op && PN.op() && PN.op().id === op.id && RR && RR.disponivel()) {
+    if (PN && PN.op && PN.op() && PN.op().id === op.id && RR && RR.disponivel() && relatos.length) {
       var rv = RR.resumo(PN.mensagens ? PN.mensagens() : []), pe = rv.porEstado;
       var bi = raiz.Binomio && raiz.Binomio.disponivel() ? raiz.Binomio.resumo() : null;
       var oc = raiz.ObservacoesCampo && raiz.ObservacoesCampo.disponivel() ? raiz.ObservacoesCampo.resumo() : null;
       cVerif = cartao({
-        span: 12, titulo: 'Verificação', n: rv.total, pergunta: 'Indicação não é confirmação: o que já foi conferido por outro meio e o que ainda espera.',
-        corpo: [ocorrencias([
+        span: 12, titulo: 'Verificação', pergunta: 'Indicação não é confirmação: o que já foi conferido por outro meio e o que ainda espera.',
+        corpo: [soComRegistro([
           { rotulo: 'Relatos sem revisão', valor: rv.naoRevisados, alerta: rv.naoRevisados > 0, aba: 'msgs' },
           { rotulo: 'Em análise', valor: pe.em_analise, aba: 'msgs' },
           { rotulo: 'Confirmados', valor: pe.confirmado, aba: 'msgs' },
@@ -1276,7 +1207,9 @@
       });
     }
 
-    return [topo, kpis, el('div', { classe: 'dash-grade' }, [cAtiv, cVit, cGrupos, cFadiga, cSet, cOcorr, cVerif])];
+    if (cVerif && !cVerif.querySelector('.dash-ocorr-item')) cVerif = null;   // nada para conferir ainda
+
+    return [topo, kpis, el('div', { classe: 'dash-grade' }, [cAtiv, cVit, cSet, cFadiga, cGrupos, cOcorr, cVerif])];
   }
 
   /* ------------------------------ mapa do Paraná (operações) ------------------------------ */
@@ -1457,9 +1390,9 @@
       return L.polygon(x.aneis, { renderer: tela, color: '#94a3b8', weight: 0.6, opacity: 0.55, fill: false, interactive: false });
     }));
     L.layerGroup(d.regioes.map(function (r) {
-      return L.polygon(r.aneis, { renderer: tela, color: '#f59e0b', weight: 1.4, opacity: 0.75, dashArray: '5 5', fill: false, interactive: false });
+      return L.polygon(r.aneis, { renderer: tela, color: '#7fa8c2', weight: 1.4, opacity: 0.75, dashArray: '5 5', fill: false, interactive: false });
     })).addTo(m.mapa);
-    L.polygon(d.estado, { renderer: tela, color: '#f59e0b', weight: 2.6, opacity: 0.95, fillColor: '#f59e0b', fillOpacity: 0.04, interactive: false }).addTo(m.mapa);
+    L.polygon(d.estado, { renderer: tela, color: '#7fa8c2', weight: 2.6, opacity: 0.95, fillColor: '#7fa8c2', fillOpacity: 0.04, interactive: false }).addTo(m.mapa);
     var rotulos = L.layerGroup(d.regioes.map(function (r) {
       return L.marker(r.centro, { pane: 'rotulosRegiao', interactive: false, keyboard: false, icon: L.divIcon({ className: 'dash-rotulo-regiao', html: '<span>' + C.esc(r.nome) + '</span>', iconSize: null }) });
     }));
@@ -1653,11 +1586,10 @@
       pararMapa();
       cacheOps = cacheLocalizadas = null;
       return carregar(elemento, function () {
-        return Promise.all([C.rpc('estudo_geral'), operacoesDoUsuario().catch(function () { return null; }), C.rpc('estudo_qualidade').catch(function () { return null; })])
+        return Promise.all([C.rpc('estudo_geral'), operacoesDoUsuario().catch(function () { return null; })])
           .then(function (r) {
             // fora do temOculto
             Object.defineProperty(r[0], 'opsLista', { value: r[1], enumerable: false });
-            Object.defineProperty(r[0], 'qualidade', { value: r[2], enumerable: false });
             return r[0];
           });
       }, renderGeral, silencioso);

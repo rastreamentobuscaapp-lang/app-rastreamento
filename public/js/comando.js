@@ -299,6 +299,10 @@
     document.querySelectorAll('[data-cfg]').forEach(function (b) {
       b.addEventListener('click', function () { abaConfig(b.getAttribute('data-cfg')); });
     });
+    $('ops-mais-filtros').addEventListener('click', function () {
+      var abertos = this.closest('.filtros').classList.toggle('filtros-abertos');
+      this.setAttribute('aria-expanded', String(abertos));
+    });
     document.querySelectorAll('.vista-botao[data-vista]').forEach(function (b) {
       b.addEventListener('click', function () { setVista(b.getAttribute('data-vista')); });
     });

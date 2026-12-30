@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f4a3a">
+  <meta name="theme-color" content="#131c24">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="gbs-versao" content="1.27.0">
+  <meta name="gbs-versao" content="1.28.0">
   <title>Rastreamento GBS — Comando</title>
   <link rel="icon" type="image/png" sizes="256x256" href="img/icone-gbs.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -34,7 +34,7 @@
     </div>
     <form id="form-login" class="cartao cartao-login" novalidate>
       <div class="marca">
-        <img class="marca-icone marca-logo" src="img/marca-gbs.svg" alt="GBS" width="44" height="44">
+        <span class="marca-gbs" aria-hidden="true">GBS</span>
         <div>
           <h1>Comando</h1>
           <small>Acesso dos responsáveis</small>
@@ -109,16 +109,9 @@
   <section id="tela-operacoes" hidden>
     <header class="barra-topo">
       <div class="marca">
-        <img class="marca-icone marca-logo" src="img/marca-gbs.svg" alt="GBS" width="44" height="44">
+        <span class="marca-gbs" aria-hidden="true">GBS</span>
         <div><h1>Operações de busca</h1><small id="usuario-nome"></small></div>
         <button class="versao-selo" type="button" data-versao></button>
-      </div>
-      <div class="nav-topo">
-      <div class="vistas" role="tablist" aria-label="O que mostrar">
-        <button class="vista-botao" type="button" role="tab" id="vista-btn-dashboard" data-vista="dashboard" aria-selected="true">Dashboard</button>
-        <button class="vista-botao" type="button" role="tab" id="vista-btn-lista" data-vista="lista" aria-selected="false">Operações</button>
-      </div>
-      <button class="btn btn-pequeno" type="button" id="btn-treino-caes" title="Aplicativo de treinamento de cães: cães, condutores, binômios, diário de treino, fases, locais, agenda, exames e formação. Não depende de operação.">Treinamento de cães</button>
       </div>
       <div class="barra-espaco"></div>
       <div class="menu-topo" id="menu-topo">
@@ -133,6 +126,14 @@
         </div>
       </div>
     </header>
+    <!-- Telas de gestão: coluna à esquerda no computador, barra embaixo (ao alcance do polegar) no celular -->
+    <nav class="nav-gestao" aria-label="Telas">
+      <div class="vistas" role="tablist" aria-label="O que mostrar">
+        <button class="vista-botao" type="button" role="tab" id="vista-btn-lista" data-vista="lista" aria-selected="false"><span class="nav-ico" aria-hidden="true">⚑</span>Operações</button>
+        <button class="vista-botao" type="button" role="tab" id="vista-btn-dashboard" data-vista="dashboard" aria-selected="true"><span class="nav-ico" aria-hidden="true">◍</span>Dashboard</button>
+      </div>
+      <button class="nav-item" type="button" id="btn-treino-caes" aria-label="Treinamento de cães" title="Treinamento de cães: cães, condutores, binômios, diário de treino, fases, locais, agenda, exames e formação. Não depende de operação."><span class="nav-ico" aria-hidden="true">🐕</span><span class="nav-longo">Treinamento de cães</span><span class="nav-curto">Cães</span></button>
+    </nav>
     <div class="conteudo">
       <section class="dash-caixa" id="vista-dashboard" aria-label="Dashboard">
         <div id="estudos-geral-corpo"></div>
@@ -145,6 +146,7 @@
         </div>
         <div class="filtros" role="search" aria-label="Filtrar operações">
           <input class="campo filtro-busca" id="ops-busca" type="search" placeholder="Buscar por nome, local ou descrição" aria-label="Buscar operação">
+          <button class="btn btn-mais-filtros" type="button" id="ops-mais-filtros" aria-expanded="false">Filtros</button>
           <select class="campo" id="ops-situacao" aria-label="Situação">
             <option value="">Todas as situações</option><option value="ativa">Ativas</option><option value="encerrada">Encerradas</option>
           </select>
@@ -168,7 +170,7 @@
     <header class="barra-topo">
       <a class="btn btn-barra btn-pequeno" href="#" title="Voltar para as operações" aria-label="Voltar para as operações">◀</a>
       <div class="marca">
-        <img class="marca-icone marca-logo" src="img/marca-gbs.svg" alt="GBS" width="44" height="44">
+        <span class="marca-gbs" aria-hidden="true">GBS</span>
         <div><h1>Usuários</h1><small>Cadastro, perfis e permissões</small></div>
       </div>
       <div class="barra-espaco"></div>

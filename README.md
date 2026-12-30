@@ -1743,11 +1743,12 @@ zigue-zague com a pessoa parada. A versão atual junta as duas coisas:
 
 ### Organização do painel
 
-- **Identidade visual "Placa e carta"** (`public/css/identidade.css`, em todas as páginas): letra **Overpass** (derivada da
-  letra das placas de estrada), verde de mata, laranja só na ação principal, moldura graduada de carta no cabeçalho e
-  pictogramas próprios (fonte GBS Sinais, gerada por `ferramentas/gerar-sinais.py`; parte dos desenhos vem do Maki e do Temaki,
-  de domínio público, CC0). O painel abre no tema claro e o participante no escuro; a pessoa troca nas duas telas. Em
-  *Personalizar tela* a letra pode ser **Placa** (padrão), **Industrial** (Barlow) ou **Do aparelho**.
+- **Identidade visual "Sala de operações"** (`public/css/identidade.css`, em todas as páginas): escuro em azul-ardósia, calmo;
+  azul-claro só na ação principal, verde no que está acontecendo, vermelho só em emergência; letra **Overpass** e pictogramas
+  próprios (fonte GBS Sinais, gerada por `ferramentas/gerar-sinais.py`; parte dos desenhos vem do Maki e do Temaki, de domínio
+  público, CC0). Painel e participante abrem no tema escuro; o claro é opção nas duas telas.
+- **Navegação da gestão**: Operações, Dashboard e Treinamento de cães numa coluna à esquerda (no celular, barra embaixo).
+  No painel da operação, no celular, as ferramentas do cabeçalho ficam numa barra embaixo.
 - A barra superior tem só **Mensagens** e **Ferramentas** (☰).
 - **Marca no cabeçalho**: ícone neutro "GBS" (`public/img/icone-gbs.png`) no cabeçalho do painel, da página do participante e do treinamento de cães, como ícone da aba e dos aplicativos Android (1.23.1: o brasão e as menções à corporação foram retirados por enquanto).
 - **Filtros nas listas** (muito dado, então dá para reduzir a tela): em **operações**, busca por nome, local ou descrição (sem acento), situação (ativas ou encerradas), criador (**criadas por mim** ou **por outros**; só aparece para administrador, que enxerga todas) e período do acionamento, com **Limpar**; em **responsáveis**, busca por nome ou e-mail, situação (com acesso ou desativados), papel (administradores ou responsáveis comuns) e **Limpar**. O contador mostra quantos itens aparecem.
@@ -2143,8 +2144,7 @@ encontrada em relação ao **ULV** (último local visto). Os painéis mostram **
 dado de participante sai do banco nesses painéis.
 
 - **Tela inicial, alternador "▦ Dashboard" / "☰ Operações"** (botões na própria tela): o Dashboard mostra cartões de números, leitura em texto e
-  gráficos desenhados em SVG e em grade (sem bibliotecas externas), cada um com o tamanho da amostra (n): operações por mês (12 meses, **duas colunas por mês: aquática e terrestre**; as de outros tipos são avisadas abaixo), operações por tipo (**Aquática, Terrestre e Outros**, que junta aérea, outras e sem tipo),
-  distância do ULV à localização (faixas de 1 km), distância e tempo (mediana, metade central, média, tempo até localizar),
+  gráficos desenhados em SVG e em grade (sem bibliotecas externas), com as operações em andamento em primeiro lugar: operações por mês (12 meses; 6 no celular; **duas colunas por mês: aquática e terrestre**; as de outros tipos são avisadas abaixo), operações por tipo (**Aquática, Terrestre e Outros**, que junta aérea, outras e sem tipo),
   perfis das vítimas e condição (com vida / em óbito). Vale para todas as operações a que o responsável tem acesso
   (administrador: todas). A escolha fica salva neste navegador.
 - **Mapa do Paraná** (logo abaixo dos cartões de números): limites do estado, das 10 mesorregiões (com nome)
@@ -2207,7 +2207,7 @@ dado de participante sai do banco nesses painéis.
   só a primeira de cada operação); o perfil conta a distância da própria vítima.
 - **Perfil da vítima** = uma lista de seleção na ficha ("Perfil da vítima (para estudos)"), sem digitação. Os valores vêm de uma só lista (`PERFIS_VITIMA`, em `ipo.js`), usada pelo formulário e pelos gráficos, e o banco aceita só esses valores. Não é calculado pela idade.
   Alzheimer/demência, autismo, deficiência intelectual, transtorno mental, outro). Não é calculado pela idade.
-- **Qualidade dos dados** (cartão no fim do Dashboard, migração 043, função `estudo_qualidade`): diz **sobre o que** os
+- **Qualidade dos dados** (função `estudo_qualidade` do banco, migração 043; **sem tela desde a 1.28.0**, assim como a distância e o tempo até a localização): diz **sobre o que** os
   números foram calculados. Unidade de análise: a **operação** (primeira localização com posição). Casos elegíveis,
   com localização, **válidos para distância** (ULV e posição) e **para tempo** (início e hora, sem tempo negativo);
   **ausentes** contados à parte (sem ULV, localização sem posição, sem hora de início) — **ausente nunca vira zero**;
@@ -2951,7 +2951,7 @@ Use dois celulares Android com Chrome atualizado e dados móveis (de preferênci
 | 40f | Num relato de vestígio: **Detalhes e revisão → Revisar**, escolher **Confirmado** sem justificativa; depois com justificativa e hora do fato estimada | sem justificativa não salva; salvo, o relato mostra Fato (estimado), Recebido e Revisado, "Versões da revisão (1)" e o selo **Confirmado** no feed |
 | 40g | **Ferramentas → Binômio → + Nova sessão** (cão, condutor participante, setor, artigo de odor), **Iniciar**, andar 2 min com o condutor, **⚑ Indicação**, **Confirmar por outro meio** sem método e depois com "Equipe no local" | a trilha roxa do condutor aparece no mapa só durante a sessão; I1 "em análise" no mapa; sem método não confirma; C1 "pendente" até o **Resultado** |
 | 40h | **Ferramentas → Drone e água**: importar o GPX do voo em **+ Telemetria**, marcar um **+ Foco térmico** no mapa e descartá-lo com justificativa; na aba Água, **+ Indicação na água** sem mexer na corrente | a linha do voo aparece; o foco começa "a verificar" e fica riscado ao descartar; a indicação mostra "Corrente: desconhecida" e a fonte do vento |
-| 40i | Ficha da vítima com idade 70 e **estimada**; IPO com o último momento visto **estimado**; abrir o Dashboard geral | a ficha mostra "cerca de 70 anos (estimada)", os Dados da operação "(estimado)"; o cartão **Qualidade dos dados** mostra unidade, válidos, ausentes, não localizados e duplicatas |
+| 40i | Ficha da vítima com idade 70 e **estimada**; IPO com o último momento visto **estimado**; abrir o Dashboard geral | a ficha mostra "cerca de 70 anos (estimada)", os Dados da operação "(estimado)"; o Dashboard abre sem o cartão de qualidade dos dados |
 | 40j | Tocar no marcador da vítima localizada; depois **O que aconteceu ›** | o balão mostra o nome da vítima, a condição, quem encontrou e o local; a janela mostra setor, distância do ULV, quem encontrou e quem estava a até 300 m |
 | 40k | **Ferramentas → Cadastro rápido de vítima**: só **Idoso**, **Feminino** e a roupa → **Salvar e novo**; depois só o nome → Enter | duas fichas "completar" na lista de vítimas; abrir uma e tocar em **Completar a ficha** tira a marca ao salvar |
 | 40l | **Novo grupo**: tocar em **＋**, escolher uma cor pelo tom/claridade, **Guardar em "Minhas cores"**, criar outro grupo e reutilizá-la; repetir no **Setor** | a cor escolhida aparece no marcador, na trilha e na lista; "Minhas cores" aparece nos dois formulários |
