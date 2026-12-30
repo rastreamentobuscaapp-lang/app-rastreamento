@@ -19,6 +19,17 @@
   var BUCKET = 'vitimas';
 
   // Data e hora do formulário (datetime-local) → ISO; vazio ou inválido → ''
+  // Fundo dos mapas do cadastro: Google com a chave configurada (js/mapa-google.js); senão, e de reserva, o OpenStreetMap.
+  function fundoDeRuas() {
+    function osm() {
+      return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      });
+    }
+    var G = window.MapaGoogle;
+    return G && G.disponivel() ? G.camada('ruas', { reserva: osm, maxZoom: 19 }) : osm();
+  }
+
   function isoLocal(v) {
     if (!v) return '';
     var d = new Date(v);
@@ -104,9 +115,7 @@
       });
       setTimeout(function () {
         mapa = L.map(caixaMapa, { zoomControl: true }).setView(escolhido ? [escolhido.lat, escolhido.lng] : [-15.79, -47.88], escolhido ? 15 : 4);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        }).addTo(mapa);
+        fundoDeRuas().addTo(mapa);
         if (escolhido) marcar(escolhido);
         mapa.on('click', function (e) { marcar(e.latlng); });
         mapa.invalidateSize();
@@ -154,8 +163,8 @@
       function desenhar() {
         if (!local) return;
         if (!mapaMini) {
-          mapaMini = L.map(miniMapaEl, { zoomControl: true, attributionControl: false }).setView([local.lat, local.lng], 15);
-          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapaMini);
+          mapaMini = L.map(miniMapaEl, { zoomControl: true }).setView([local.lat, local.lng], 15);
+          fundoDeRuas().addTo(mapaMini);
           marcadorMini = L.marker([local.lat, local.lng]).addTo(mapaMini);
         } else {
           marcadorMini.setLatLng([local.lat, local.lng]);

@@ -34,6 +34,12 @@ module.exports = (req, res) => {
   if (/^https:\/\/[^\s]+\.pmtiles$/.test(vetor)) config.mapaVetor = vetor;
   else if (url) config.mapaVetor = url + '/storage/v1/object/public/mapas/parana.pmtiles';
 
+  // Fundo do Google (js/mapa-google.js). Esta chave aparece no navegador: no Google Cloud ela TEM de ser restrita ao endereço
+  // do site e à Map Tiles API. Trava: se alguém repetir aqui uma chave secreta (Gemini), ela não é entregue.
+  const google = (process.env.GOOGLE_MAPS_API_KEY || '').trim();
+  const secretas = [process.env.GEMINI_API_KEY, process.env.GOOGLE_API_KEY].map((c) => (c || '').trim()).filter(Boolean);
+  if (google && !secretas.includes(google)) config.googleMapsChave = google;
+
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.setHeader('X-Content-Type-Options', 'nosniff');

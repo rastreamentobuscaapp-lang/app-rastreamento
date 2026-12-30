@@ -9,10 +9,14 @@
 (function (raiz) {
   'use strict';
 
-  var NUMERO = '1.25.1';
-  var DATA = '2026-12-26';
+  var NUMERO = '1.26.0';
+  var DATA = '2026-12-30';
   // Mais recente primeiro. Textos curtos, para quem usa (não para quem programa).
   var NOVIDADES = [
+    { versao: '1.26.0', data: '2026-12-30', itens: [
+      'Mapa do Google: "Mapa" (ruas com nomes de estabelecimentos) e "Satélite" (com ruas e nomes) passam a ser os do Google no painel, na página do participante e na escolha do local da operação. Vale depois que a chave do Google for cadastrada; o Topográfico continua o mesmo.',
+      'Sem internet, ou se o Google não responder, o mapa de antes entra sozinho no lugar e o Google volta quando a conexão voltar. No celular do participante, a opção "Guardado" mostra o mapa salvo no aparelho.',
+    ] },
     { versao: '1.25.1', data: '2026-12-26', itens: [
       'Nova operação › "Modelo de texto": preenchimento SEM IA. O botão copia um modelo com um campo por linha (Operação, Natureza, Endereço, Coordenada, Solicitante, Descrição, Vítima, Idade, Sexo, Origem, Características, Roupas, Observações). Escreva depois dos dois-pontos (no WhatsApp, no bloco de notas ou ali mesmo), cole com "Colar texto do caso" e o formulário se preenche na hora, sem internet e sem IA. Para mais de uma pessoa, repita a partir de "Vítima:". Texto fora do modelo continua indo para a IA.',
     ] },

@@ -296,6 +296,8 @@ body.gaveta .lateral, body.gaveta .lateral-cabeca { border-radius: var(--raio) v
 .camadas-cabeca strong { font-family: var(--fonte-titulo); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: .95rem; }
 .leaflet-control-attribution { background: color-mix(in srgb, var(--fundo) 70%, transparent) !important; color: var(--texto-3) !important; }
 .leaflet-control-attribution a { color: var(--texto-2) !important; }
+/* crédito exigido pelo Google: sempre legível */
+.credito-google { color: var(--texto); font-weight: 600; font-size: .75rem; white-space: nowrap; }
 .leaflet-control-scale-line { border-color: var(--texto-2) !important; background: color-mix(in srgb, var(--fundo) 55%, transparent) !important; color: var(--texto) !important; font-family: var(--mono); }
 
 /* ---------- Números: mono tabular ------------------------------------- */

@@ -2177,6 +2177,14 @@
       maxZoom: 22,
       attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics',
     });
+    // Com a chave do Google configurada, "Mapa" e "Satélite" são os do Google; os de sempre viram a reserva (js/mapa-google.js).
+    var G = window.MapaGoogle;
+    if (G && G.disponivel()) {
+      var ruasReserva = osm, sateliteReserva = satelite;
+      osm = G.camada('ruas', { reserva: function () { return ruasReserva; } });
+      satelite = G.camada('satelite', { reserva: function () { return sateliteReserva; } });
+      osm.on('fundotrocado', function () { atualizarMisturaSetores(); });
+    }
     // As camadas de fundo são escolhidas no painel "Camadas", sobre o mapa.
     est.camadasBase = { osm: osm, topo: topo, satelite: satelite };
     est.camadaAtual = est.camadasBase[est.prefsMapa.camada] ? est.prefsMapa.camada : 'osm';
@@ -6784,7 +6792,9 @@
     if (!m) return;
     var claro = document.documentElement.getAttribute('data-tema') === 'claro';
     var base = est.camadaAtual || 'osm';
-    var modo = base === 'satelite' ? 'normal' : base === 'osm' && !claro ? 'clarear' : 'multiplicar';
+    var fundo = est.camadasBase && est.camadasBase[base];
+    var googleClaro = Boolean(fundo && fundo.mostrandoGoogle && fundo.mostrandoGoogle());   // o mapa do Google é claro nos dois temas
+    var modo = base === 'satelite' ? 'normal' : base === 'osm' && !claro && !googleClaro ? 'clarear' : 'multiplicar';
     m.setAttribute('data-fundo-setores', modo);
   }
 

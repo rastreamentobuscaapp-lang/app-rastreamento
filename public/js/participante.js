@@ -1915,7 +1915,10 @@
     var mapa = L.map('mapa-civil', { zoomControl: true, attributionControl: true, rotate: typeof L.Map.prototype.setBearing === 'function', bearing: 0, touchRotate: false, shiftKeyRotate: false, compassBearing: false, rotateControl: false }).setView([-15.79, -47.88], 4);
     estado.prefs = lerPrefsMapa();
     estado.bases = criarBasesMapa();
-    estado.baseAtual = estado.bases[estado.prefs.base] ? estado.prefs.base : 'osm';
+    // com o Google, o "Mapa" passa a ser ele; o mapa guardado só fica se foi escolhido depois disso. Sem o Google, volta ao de sempre
+    if (estado.bases.google && estado.prefs.base === 'osm' && !estado.prefs.escolheuComGoogle) estado.prefs.base = 'google';
+    if (!estado.bases[estado.prefs.base]) estado.prefs.base = 'osm';
+    estado.baseAtual = estado.prefs.base;
     estado.bases[estado.baseAtual].addTo(mapa);
     // Se a pessoa arrastar o mapa, ele para de seguir a posição (até tocar em "Onde estou").
     mapa.on('dragstart', function () { estado.seguindo = false; });
@@ -1927,6 +1930,7 @@
     setTimeout(function () { mapa.invalidateSize(); }, 80);
     atualizarMeuMarcador();
     if (estado.vetorUrl) usarMapaVetor(estado.vetorUrl); else decidirMapaVetor();
+    fundoConformeRede();
   }
 
   // Cor de quem é do seu grupo (o primeiro grupo, por nome, igual ao painel); sem grupo, a cor padrão.
@@ -2791,7 +2795,22 @@
         bases[k] = L.tileLayer(proprio[k], { maxNativeZoom: 17, maxZoom: 22, crossOrigin: true, attribution: atrib });
       });
     }
+    // Google (com a chave configurada): "Mapa" e "Satélite" com internet. 'osm' continua sendo o mapa guardado no aparelho,
+    // porque os quadros do Google não podem ser guardados para uso sem internet.
+    var G = window.MapaGoogle;
+    if (G && G.disponivel()) {
+      var esri = bases.satelite;
+      bases.google = G.camada('ruas', { reserva: fundoGuardado });
+      if (!(proprio && proprio.satelite)) bases.satelite = G.camada('satelite', { reserva: function (motivo) { return motivo === 'rede' ? fundoGuardado() : esri; } });
+    }
     return bases;
+  }
+  // Mapa de ruas que pode estar guardado no aparelho (vetorial ou quadros do OpenStreetMap): camada nova a cada chamada.
+  function fundoGuardado() {
+    if (estado.vetorUrl) return window.MapaVetor.camada(estado.vetorUrl, { tema: temaCivil() });
+    var proprio = modelosPacote();
+    if (proprio && proprio.osm) return L.tileLayer(proprio.osm, { maxNativeZoom: 17, maxZoom: 22, crossOrigin: true, attribution: (window.APP_CONFIG && window.APP_CONFIG.mapaAtribuicao) || '' });
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 22, crossOrigin: true, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
   }
 
   /* ---------- Mapa de ruas gratuito (PMTiles no Supabase Storage; js/mapa-vetor.js) ---------- */
@@ -2835,7 +2854,7 @@
     estado.baseAtual = nome;
   }
   function fundoConformeRede() {
-    if (!estado.mapa || !estado.vetorUrl) return;
+    if (!estado.mapa || !(estado.vetorUrl || estado.bases.google)) return;
     if (navigator.onLine === false) {
       if (estado.baseAtual !== 'osm') {
         estado.baseAntesSemRede = estado.baseAtual;
@@ -2857,6 +2876,7 @@
     estado.baseAtual = nome;
     estado.prefs.base = nome;
     estado.prefs.baseEscolhida = true;
+    if (estado.bases.google) estado.prefs.escolheuComGoogle = true;
     gravarPrefsMapa();
   }
 
@@ -2901,7 +2921,7 @@
       UI.el('button', { classe: 'btn btn-pequeno', type: 'button', id: 'camadas-fechar', 'aria-label': 'Fechar as camadas', texto: '✕', onclick: fechar }),
     ]));
     painel.appendChild(UI.el('div', { classe: 'camadas-grupo' }, [UI.el('span', { classe: 'camadas-rotulo', texto: 'Fundo do mapa' }),
-      seg('Fundo do mapa', estado.prefs.base, [['osm', 'Mapa'], ['topo', 'Relevo'], ['satelite', 'Satélite']], trocarBaseMapa)]));
+      seg('Fundo do mapa', estado.prefs.base, (estado.bases.google ? [['google', 'Mapa'], ['topo', 'Relevo'], ['satelite', 'Satélite'], ['osm', 'Guardado']] : [['osm', 'Mapa'], ['topo', 'Relevo'], ['satelite', 'Satélite']]), trocarBaseMapa)]));
     painel.appendChild(UI.el('div', { classe: 'camadas-grupo' }, [UI.el('span', { classe: 'camadas-rotulo', texto: 'Mostrar no mapa' }),
       chave('Setores', 'setores'), chave('Pontos de interesse', 'pontos'), chave('Áreas proibidas', 'proibidas'),
       chave('Trilhas da equipe', 'trilhas', function (ligou) { if (ligou) { estado.trilhasEquipeEm = 0; carregarTrilhasEquipe(); } })]));
